@@ -16,7 +16,7 @@ const el = (t, c, x) => { const e = document.createElement(t); if (c) e.classNam
 const toast = t => { const e = $("toast"); e.textContent = t; e.classList.add("on"); clearTimeout(toast.t); toast.t = setTimeout(() => e.classList.remove("on"), 2000) };
 const clampQty = v => Math.min(9999, Math.max(1, parseInt(v, 10) || 1));
 const spec = x => [x.size && "Size: " + x.size, x.make && "Make: " + x.make, x.note].filter(Boolean).join(", ");
-const PH = "data:image/svg+xml," + encodeURIComponent("<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 46 46'><rect width='46' height='46' fill='#eef1f5'/><text x='23' y='31' font-size='22' text-anchor='middle'>✎</text></svg>");
+const PH = "data:image/svg+xml," + encodeURIComponent("<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 80 80'><rect width='80' height='80' fill='#f1f5f9'/><path d='M40 18l20 10v24L40 62 20 52V28l20-10zm0 5.2L25.5 30.5 40 37.8l14.5-7.3L40 23.2zM24 34v15.4l14 7V41l-14-7zm32 0l-14 7v15.4l14-7V34z' fill='#94a3b8'/></svg>");
 const pImg = p => p.imgs[0] || PH;
 
 /* ================= catalogue loading (database first, products.json as fallback) ================= */
@@ -77,14 +77,23 @@ loadCatalogue().then(list => {
 $("year").textContent = new Date().getFullYear();
 
 /* ================= homepage sections ================= */
+let showAllCats = false;
 function renderCats() {
   const box = $("catCards"); box.innerHTML = "";
-  cats.forEach(c => {
+  const sorted = [...cats].sort((a, b) => P.filter(p => p.c === b).length - P.filter(p => p.c === a).length);
+  const visible = showAllCats ? sorted : sorted.slice(0, 10);
+  visible.forEach(c => {
     const items = P.filter(p => p.c === c), b = el("button", "catcard"); b.type = "button";
     const im = new Image(); im.src = pImg(items[0]); im.alt = ""; im.loading = "lazy"; im.width = 80; im.height = 80; im.onerror = () => { im.onerror = null; im.src = PH };
     const t = el("span", "", c), n = el("small", "", items.length + " products"); const w = el("div"); w.append(t, n);
-    b.append(im, w); b.onclick = () => { cat = c; brand = ""; shown = PAGE; chips(); brandUi(); render(); $("catalog").scrollIntoView() }; box.appendChild(b);
+    b.append(im, w); b.onclick = () => { cat = c; shown = PAGE; chips(); render(); $("catalog").scrollIntoView() }; box.appendChild(b);
   });
+  const foot = $("catFoot"), tog = $("catToggle");
+  if (foot && tog) {
+    foot.hidden = sorted.length <= 10;
+    tog.textContent = showAllCats ? "Show top 10 categories" : `Show all ${sorted.length} categories`;
+    tog.onclick = () => { showAllCats = !showAllCats; renderCats() };
+  }
 }
 function renderBrands() {
   $("brandsec").hidden = brands.length < 2; const r = $("brandRow"); r.innerHTML = "";
@@ -108,7 +117,7 @@ async function loadPopular() {
 }
 
 /* ================= filters, URL state, grid ================= */
-function readUrl() { const u = new URLSearchParams(location.search); if (location.pathname.startsWith("/p/")) return; q = (u.get("q") || "").trim(); const c = u.get("c"); if (c && cats.includes(c)) cat = c; brand = u.get("b") || ""; sort = u.get("s") || "default"; $("search").value = q; if ($("heroQ")) $("heroQ").value = q; $("sortSel").value = sort }
+function readUrl() { const u = new URLSearchParams(location.search); if (location.pathname.startsWith("/p/")) return; q = (u.get("q") || "").trim(); const c = u.get("c"); if (c && cats.includes(c)) cat = c; brand = u.get("b") || ""; sort = u.get("s") || "default"; $("search").value = q; $("sortSel").value = sort }
 function syncUrl() {
   if (location.pathname.startsWith("/p/")) return; const u = new URLSearchParams();
   if (q) u.set("q", q); if (cat !== "All") u.set("c", cat); if (brand) u.set("b", brand); if (sort !== "default") u.set("s", sort);
@@ -124,18 +133,14 @@ function brandUi() {
 }
 function filtered() {
   const words = q.toLowerCase().split(/\s+/).filter(Boolean);
-  let r = P.filter(p => (cat === "All" || p.c === cat) && (!brand || p.brand === brand) && words.every(w => {
-    if (p.hay.includes(w)) return true;
-    const wt = tok(w);
-    return wt.length > 0 && wt.every(t => p.tokens.has(t));
-  }));
+  let r = P.filter(p => (cat === "All" || p.c === cat) && (!brand || p.brand === brand) && words.every(w => p.hay.includes(w)));
   if (words.length) { const sc = p => words.reduce((s, w) => s + (p.n.toLowerCase().includes(w) ? 2 : 0) + (p.n.toLowerCase().startsWith(w) ? 1 : 0), 0); r = r.map((p, i) => [p, sc(p), i]).sort((a, b) => b[1] - a[1] || a[2] - b[2]).map(x => x[0]) }
   if (sort === "az") r = [...r].sort((a, b) => a.n.localeCompare(b.n)); else if (sort === "za") r = [...r].sort((a, b) => b.n.localeCompare(a.n)); else if (sort === "new") r = [...r].sort((a, b) => b.t - a.t || b.id - a.id);
   return r;
 }
 function render() {
   syncUrl(); const r = filtered();
-  $("resetF").hidden = !(q || brand || cat !== "All" || sort !== "default");
+  $("resetF").hidden = !(q || brand || cat !== "All");
   $("count").textContent = r.length ? `Showing ${Math.min(shown, r.length)} of ${r.length} products` : "";
   const g = $("grid"); g.innerHTML = "";
   if (!r.length) {
@@ -146,23 +151,41 @@ function render() {
   r.slice(0, shown).forEach(p => fr.appendChild(card(p)));
   g.appendChild(fr); $("more").hidden = r.length <= shown;
 }
+function cartQtyOf(id) {
+  return cart.reduce((s, i) => !i.custom && i.id === id ? s + i.q : s, 0);
+}
+function syncCardStates() {
+  document.querySelectorAll("#grid .card[data-pid]").forEach(c => {
+    const n = cartQtyOf(+c.dataset.pid);
+    let tag = c.querySelector(".inlist");
+    if (n > 0) {
+      if (!tag) { tag = el("span", "inlist"); c.querySelector(".cb").insertBefore(tag, c.querySelector(".act")); }
+      tag.textContent = `In list ×${n}`;
+    } else if (tag) tag.remove();
+  });
+}
 function card(p) {
-  const c = el("article", "card"), ph = el("a", "photo"), im = new Image(); ph.href = "/p/" + p.id; ph.setAttribute("aria-label", "View " + p.n);
-  im.src = pImg(p); im.alt = p.n; im.loading = "lazy"; im.width = 240; im.height = 212; im.onerror = () => { im.onerror = null; im.src = PH }; ph.appendChild(im); ph.onclick = e => { e.preventDefault(); openProduct(p.id) };
+  const c = el("article", "card"); c.dataset.pid = p.id;
+  const ph = el("a", "photo"), im = new Image(); ph.href = "/p/" + p.id; ph.setAttribute("aria-label", "View " + p.n);
+  im.src = pImg(p); im.alt = p.n; im.loading = "lazy"; im.width = 240; im.height = 212; im.onerror = () => { im.onerror = null; im.src = PH };
+  ph.append(im, el("span", "viewcue", "View specs")); ph.onclick = e => { e.preventDefault(); openProduct(p.id) };
   const b = el("div", "cb"), a = el("div", "act"), qt = el("input", "qty"); qt.type = "number"; qt.min = 1; qt.max = 9999; qt.value = 1; qt.setAttribute("aria-label", "Quantity for " + p.n);
   const ad = el("button", "add", "Add to list"); ad.type = "button";
   ad.onclick = () => { add(p.id, clampQty(qt.value)); ad.textContent = "Added ✓"; ad.classList.add("done"); setTimeout(() => { ad.textContent = "Add to list"; ad.classList.remove("done") }, 1200) };
   a.append(qt, ad);
   const h = el("h3"), hl = el("a", "", p.n); hl.href = "/p/" + p.id; hl.onclick = e => { e.preventDefault(); openProduct(p.id) }; h.appendChild(hl);
   const cl = el("label", "cmp"), cb = el("input"); cb.type = "checkbox"; cb.checked = cmp.includes(p.id); cb.onchange = () => toggleCmp(p.id, cb); cl.append(cb, " Compare");
-  b.append(el("div", "cat", p.c), h, p.brand ? el("div", "brandtag", p.brand) : document.createDocumentFragment(), a, cl); c.append(ph, b); return c;
+  const top = el("div", "cmeta"); top.append(el("div", "cat", p.c), el("span", "sku", "VE-" + p.id));
+  const n = cartQtyOf(p.id);
+  b.append(top, h, p.brand ? el("div", "brandtag", p.brand) : document.createDocumentFragment(), n > 0 ? el("span", "inlist", `In list ×${n}`) : document.createDocumentFragment(), a, cl);
+  c.append(ph, b); return c;
 }
-let t; $("search").addEventListener("input", e => { clearTimeout(t); t = setTimeout(() => { q = e.target.value.trim(); if ($("heroQ")) $("heroQ").value = q; shown = PAGE; render() }, 150) });
+let t; $("search").addEventListener("input", e => { clearTimeout(t); t = setTimeout(() => { q = e.target.value.trim(); shown = PAGE; render() }, 150) });
 $("heroForm").onsubmit = e => { e.preventDefault(); q = $("heroQ").value.trim(); cat = "All"; brand = ""; $("search").value = q; shown = PAGE; chips(); brandUi(); render(); $("catalog").scrollIntoView() };
 $("more").onclick = () => { shown += PAGE; render() };
 $("sortSel").onchange = e => { sort = e.target.value; render() };
 $("brandSel").onchange = e => { brand = e.target.value; shown = PAGE; render() };
-$("resetF").onclick = () => { q = ""; brand = ""; cat = "All"; sort = "default"; $("search").value = ""; if ($("heroQ")) $("heroQ").value = ""; $("brandSel").value = ""; $("sortSel").value = "default"; shown = PAGE; chips(); render() };
+$("resetF").onclick = () => { q = ""; brand = ""; cat = "All"; $("search").value = ""; $("heroQ").value = ""; $("brandSel").value = ""; shown = PAGE; chips(); render() };
 
 /* ================= quotation list ================= */
 const FIELDS = [["size", "Size / specification", "e.g. 4 inch, 1.5 HP, 25 mm"], ["make", "Make / brand", "e.g. Bosch, Kirloskar"], ["note", "Other info", "Any extra detail"]];
@@ -185,17 +208,33 @@ function addCustom() {
   ["cName", "cSize", "cMake", "cNote"].forEach(id => $(id).value = ""); $("cQty").value = 1; persist(); toast("Custom item added");
 }
 function openCustom(name) { openDrawer(); $("custom").open = true; if (name) $("cName").value = name; $("cName").focus() }
-function persist() { save(KEY, cart); $("badge").textContent = cart.length; if ($("mobileBadge")) $("mobileBadge").textContent = cart.length; drawCart() }
+function persist() {
+  save(KEY, cart); $("badge").textContent = cart.length;
+  if ($("mobileBadge")) $("mobileBadge").textContent = cart.length;
+  if ($("dCount")) $("dCount").textContent = cart.length + (cart.length === 1 ? " item" : " items");
+  drawCart(); syncCardStates();
+}
 function drawCart() {
   const L = $("lines"); L.innerHTML = "";
   const rows = cart.map(i => ({ i, p: i.custom ? { n: i.name, c: "Custom item", imgs: [] } : byId.get(i.id) })).filter(r => r.p);
-  if (!rows.length) { L.appendChild(el("p", "meta", "Your list is empty. Add products from the catalogue.")); return }
+  if ($("listActions")) $("listActions").hidden = !rows.length;
+  if (!rows.length) {
+    const em = el("div", "empty-cart"), p = el("p", "", "Your quotation list is empty. Add products from the catalogue or upload a purchase order.");
+    const r = el("div", "row"); r.style.justifyContent = "center";
+    const b1 = el("button", "btn ghost sm", "Browse catalogue"); b1.type = "button"; b1.onclick = () => { closeDrawer(); $("catalog").scrollIntoView() };
+    const b2 = el("button", "btn sm", "Upload PO / list"); b2.type = "button"; b2.onclick = () => { closeDrawer(); openBulk() };
+    r.append(b1, b2); em.append(p, r); L.appendChild(em); return;
+  }
   rows.forEach(({ i, p }) => {
-    const d = el("div", "line"), im = new Image(); im.src = p.imgs[0] || PH; im.alt = ""; im.onerror = () => { im.onerror = null; im.src = PH };
-    const q = el("input", "qty"); q.type = "number"; q.min = 1; q.max = 9999; q.value = i.q; q.setAttribute("aria-label", "Quantity for " + p.n);
-    q.onchange = () => { i.q = clampQty(q.value); q.value = i.q; save(KEY, cart) };
+    const d = el("div", "line"), im = new Image(); im.src = p.imgs[0] || PH; im.alt = "";
+    const qw = el("div", "lqty"), q = el("input", "qty"); q.type = "number"; q.min = 1; q.max = 9999; q.value = i.q; q.setAttribute("aria-label", "Quantity for " + p.n);
+    const qm = el("button", "qstep", "−"); qm.type = "button"; qm.setAttribute("aria-label", "Decrease quantity");
+    const qp = el("button", "qstep", "+"); qp.type = "button"; qp.setAttribute("aria-label", "Increase quantity");
+    const setQ = n => { i.q = clampQty(n); q.value = i.q; save(KEY, cart); syncCardStates() };
+    qm.onclick = () => setQ(i.q - 1); qp.onclick = () => setQ(i.q + 1); q.onchange = () => setQ(q.value);
+    qw.append(qm, q, qp);
     const x = el("button", "x", "×"); x.type = "button"; x.setAttribute("aria-label", "Remove " + p.n); x.onclick = () => { cart = cart.filter(c => c !== i); persist() };
-    d.append(im, el("span", "", i.custom ? p.n + " (custom)" : p.n), q, x);
+    d.append(im, el("span", "", i.custom ? p.n + " (custom)" : p.n), qw, x);
     const dt = el("details", "moredet"); dt.open = !!(i.size || i.make || i.note); dt.append(el("summary", "", "Size / make / notes (optional)"), fields(i, () => save(KEY, cart)));
     const w = el("div", "litem"); w.append(d, dt); L.appendChild(w);
   });
@@ -273,16 +312,8 @@ $("submit").onclick = async () => {
       if (up.error) throw up.error; attachments.push({ path, name: f.name.slice(0, 80), size: f.size, type: mimeOf(f) || f.type });
     }
   } catch (err) { btn.disabled = false; btn.textContent = "Submit request"; console.error(err); return msg("Could not upload your files. Remove them or try again — or send without attachments.", 1) }
-
-  let error = null;
-  try {
-    const res = await db.from("quotation_requests").insert({ id, customer_name: name, customer_phone: phone, customer_email: email || null, customer_gstin: gst || null, customer_notes: notes || null, items, attachments, status: "pending" });
-    error = res.error;
-  } catch (err) {
-    error = err;
-  } finally {
-    btn.disabled = false; btn.textContent = "Submit request";
-  }
+  const { error } = await db.from("quotation_requests").insert({ id, customer_name: name, customer_phone: phone, customer_email: email || null, customer_gstin: gst || null, customer_notes: notes || null, items, attachments, status: "pending" });
+  btn.disabled = false; btn.textContent = "Submit request";
   if (error) { msg("Could not submit online. Please try again, or send it on WhatsApp.", 1); console.error(error); return }
   localStorage.setItem("vectra_last", Date.now());
   window.vtrack && window.vtrack("quote_submit", { items: items.length, attachments: attachments.length });
@@ -301,11 +332,16 @@ function openProduct(id, push = true) {
   if (push && location.pathname !== "/p/" + id) history.pushState({ p: id }, "", "/p/" + id);
   document.title = p.n + " | Vectra Enterprises";
   const b = $("pbody"); b.innerHTML = "";
-  const wrap = el("div", "pgrid"), left = el("div"), main = el("div", "zoom"), mi = new Image(); mi.src = pImg(p); mi.alt = p.n; mi.onerror = () => { mi.onerror = null; mi.src = PH }; main.appendChild(mi);
+  const hd = el("div", "dlg-head"), dt = el("div", "dlg-title");
+  dt.append(el("span", "cat", p.c), el("span", "sku", "VE-" + p.id));
+  const cl = el("button", "dclose", "×"); cl.type = "button"; cl.setAttribute("aria-label", "Close"); cl.onclick = closeProduct;
+  hd.append(dt, cl); b.appendChild(hd);
+  const wrap = el("div", "pgrid"), left = el("div"), main = el("div", "zoom"), mi = new Image(); mi.src = pImg(p); mi.alt = p.n; mi.onerror = () => { mi.onerror = null; mi.src = PH };
+  main.append(mi, el("span", "zoom-hint", "Click photo to zoom"));
   main.onclick = () => main.classList.toggle("zoomed"); main.onmousemove = e => { if (!main.classList.contains("zoomed")) return; const r = main.getBoundingClientRect(); mi.style.transformOrigin = ((e.clientX - r.left) / r.width * 100) + "% " + ((e.clientY - r.top) / r.height * 100) + "%" };
   main.onmouseleave = () => main.classList.remove("zoomed"); left.appendChild(main);
-  if (p.imgs.length > 1) { const th = el("div", "thumbs"); p.imgs.forEach(u => { const t = new Image(); t.src = u; t.alt = ""; t.onerror = () => { t.onerror = null; t.src = PH }; t.onclick = () => { mi.src = u; main.classList.remove("zoomed") }; th.appendChild(t) }); left.appendChild(th) }
-  const info = el("div", "pinfo"); info.append(el("div", "cat", p.c), el("h2", "", p.n));
+  if (p.imgs.length > 1) { const th = el("div", "thumbs"); p.imgs.forEach((u, idx) => { const t = new Image(); t.src = u; t.alt = ""; if (idx === 0) t.classList.add("active"); t.onerror = () => { t.onerror = null; t.src = PH }; t.onclick = () => { mi.src = u; main.classList.remove("zoomed"); th.querySelectorAll("img").forEach(x => x.classList.remove("active")); t.classList.add("active") }; th.appendChild(t) }); left.appendChild(th) }
+  const info = el("div", "pinfo"); info.append(el("h2", "", p.n));
   const meta = [p.brand && "Brand: " + p.brand, p.model && "Model: " + p.model].filter(Boolean).join(" · "); if (meta) info.appendChild(el("p", "meta", meta));
   info.appendChild(el("p", "pdesc", p.d || "Available in multiple sizes, ratings and brands. Add it to your quotation list and tell us the size, make and quantity you need — we will quote item by item."));
   if (p.specs.length) { const tb = el("table", "spec"); p.specs.forEach(s => { const r = el("tr"); r.append(el("th", "", s.k), el("td", "", s.v)); tb.appendChild(r) }); info.appendChild(tb) }
@@ -318,7 +354,7 @@ function openProduct(id, push = true) {
   const row = el("div", "act wrapact"); row.append(qt, ad); const row2 = el("div", "row"); row2.append(wa, cp); fm.append(row, row2); info.appendChild(fm);
   wrap.append(left, info); b.appendChild(wrap);
   const rel = P.filter(x => x.c === p.c && x.id !== p.id).slice(0, 4);
-  if (rel.length) { const s = el("div", "related"); s.appendChild(el("h3", "", "Related products")); const st = el("div", "strip"); rel.forEach(x => { const a = el("a", "scard"); a.href = "/p/" + x.id; const im = new Image(); im.src = pImg(x); im.alt = ""; im.width = 64; im.height = 64; im.onerror = () => { im.onerror = null; im.src = PH }; a.append(im, el("span", "", x.n)); a.onclick = e => { e.preventDefault(); openProduct(x.id) }; st.appendChild(a) }); s.appendChild(st); b.appendChild(s) }
+  if (rel.length) { const s = el("div", "related"); s.appendChild(el("h3", "", "Related products")); const st = el("div", "strip"); rel.forEach(x => { const a = el("a", "scard"); a.href = "/p/" + x.id; const im = new Image(); im.src = pImg(x); im.alt = ""; im.width = 64; im.height = 64; a.append(im, el("span", "", x.n)); a.onclick = e => { e.preventDefault(); openProduct(x.id) }; st.appendChild(a) }); s.appendChild(st); b.appendChild(s) }
   if (!pd.open) pd.showModal(); pd.scrollTop = 0; renderStrips();
 }
 function closeProduct() { if (pd.open) pd.close() }
@@ -346,8 +382,8 @@ $("cmpGo").onclick = () => {
 
 /* ================= bulk enquiry (Excel / CSV / paste) ================= */
 const bd = $("bdlg"); let brows = [], poNote = "";
-function openBulk() { poNote = ""; $("bstep1").hidden = false; $("bstep2").hidden = true; $("bmsg").textContent = ""; bd.showModal() }
-["openBulk", "openBulk2", "openBulk3"].forEach(id => { if ($(id)) $(id).onclick = openBulk });
+function openBulk() { $("bstep1").hidden = false; $("bstep2").hidden = true; $("bmsg").textContent = ""; bd.showModal() }
+["openBulk", "openBulk2", "openBulk3"].forEach(id => $(id).onclick = openBulk);
 $("btpl").onclick = () => {
   const csv = "Product name,Quantity,Size / specification,Make / brand,Notes\nBall valve,10,2 inch,,\nAngle grinder,5,4 inch,Bosch,\n";
   const a = el("a"); a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" })); a.download = "vectra-bulk-enquiry-template.csv"; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
@@ -397,7 +433,6 @@ $("bparse").onclick = async () => {
     const f = $("bfile").files[0], pasted = $("bpaste").value.trim();
     const rows = f ? await readFile(f) : pasted ? parsePaste(pasted) : null; if (!rows) { m.className = "msg err"; return m.textContent = "Choose a file or paste your list first." }
     const list = interpret(rows); if (!list.length) { m.className = "msg err"; return m.textContent = "No items found. Put the product name in the first column and quantity in the second." }
-    poNote = "";
     brows = list.map(x => { const c = candidates(x.name), auto = c.length && c[0][1] >= 0.5; return { ...x, cands: c, pick: auto ? String(c[0][0].id) : "custom" } });
     drawBulk(); $("bstep1").hidden = true; $("bstep2").hidden = false; m.textContent = "";
   } catch (e) { m.className = "msg err"; m.textContent = e.message || "Could not read that file." }
@@ -417,17 +452,10 @@ function drawBulk() {
 $("bback").onclick = () => { $("bstep1").hidden = false; $("bstep2").hidden = true };
 $("badd").onclick = () => {
   let n = 0;
-  for (const r of brows) {
-    if (cart.length >= MAXCART) { toast("List limit reached (" + MAXCART + " items)"); break; }
-    const nd = { size: (r.size || "").trim(), make: (r.make || "").trim(), note: (r.note || "").trim() };
-    if (r.pick !== "custom") {
-      const x = cart.find(i => i.id === +r.pick && keyOf(i) === keyOf(nd));
-      x ? x.q = Math.min(9999, x.q + r.qty) : cart.push({ id: +r.pick, q: r.qty, ...nd });
-    } else {
-      cart.push({ custom: true, name: r.name, q: r.qty, ...nd });
-    }
-    n++;
-  }
+  brows.forEach(r => {
+    if (cart.length >= MAXCART) return;
+    if (r.pick !== "custom") cart.push({ id: +r.pick, q: r.qty, size: r.size, make: r.make, note: r.note }); else cart.push({ custom: true, name: r.name, q: r.qty, size: r.size, make: r.make, note: r.note }); n++;
+  });
   persist(); bd.close(); toast(n + " items added to your list"); openDrawer();
 };
 
@@ -462,7 +490,6 @@ window.VectraBulk = {
 /* ================= staff portal (opens same-origin /admin in a modal) ================= */
 (() => {
   const open = $("openAdmin"), close = $("closeAdmin"), modal = $("adminModal"), scrim = $("adminScrim"), frame = $("adminFrame");
-  if (!open || !close || !modal || !scrim || !frame) return;
   const show = () => { modal.hidden = false; scrim.hidden = false; document.body.classList.add("admin-open"); if (frame.src === "about:blank") frame.src = "/admin?embedded=1"; close.focus() };
   const hide = () => { modal.hidden = true; scrim.hidden = true; document.body.classList.remove("admin-open"); open.focus() };
   open.onclick = show; close.onclick = hide; scrim.onclick = hide;
