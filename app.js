@@ -13,7 +13,24 @@ function save(k, v) { try { localStorage.setItem(k, JSON.stringify(v)) } catch {
 try { const old = JSON.parse(localStorage.getItem(EKEY) || "[]"); if (Array.isArray(old)) save(EKEY, old.filter(x => x && x.ref).map(x => ({ ref: String(x.ref), name: String(x.name || ""), at: Number(x.at) || 0 })).slice(0, 8)); } catch { }
 try { localStorage.removeItem(CKEY); } catch { }
 const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e };
-const toast = t => { const e = $("toast"); e.textContent = t; e.classList.add("on"); clearTimeout(toast.t); toast.t = setTimeout(() => e.classList.remove("on"), 2000) };
+const toast = (t, withCart) => {
+  const e = $("toast"); e.innerHTML = ""; e.append(document.createTextNode(t));
+  if (withCart) { const b = el("button", "toast-cta", "View list →"); b.type = "button"; b.onclick = () => { e.classList.remove("on"); openDrawer() }; e.appendChild(b) }
+  e.classList.add("on"); clearTimeout(toast.t); toast.t = setTimeout(() => e.classList.remove("on"), 2600);
+};
+function popBadge() {
+  [$("badge"), $("mobileBadge")].forEach(b => { if (!b) return; b.classList.remove("pop"); void b.offsetWidth; b.classList.add("pop") });
+}
+function animNum(elNode, target) {
+  if (!elNode || window.matchMedia("(prefers-reduced-motion: reduce)").matches) { if (elNode) elNode.textContent = target; return }
+  const t0 = performance.now(), dur = 520;
+  const step = now => {
+    const k = Math.min(1, (now - t0) / dur);
+    elNode.textContent = Math.round(target * (1 - Math.pow(1 - k, 3)));
+    if (k < 1) requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
+}
 const clampQty = v => Math.min(9999, Math.max(1, parseInt(v, 10) || 1));
 const spec = x => [x.size && "Size: " + x.size, x.make && "Make: " + x.make, x.note].filter(Boolean).join(", ");
 const PH = "data:image/svg+xml," + encodeURIComponent("<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 80 80'><rect width='80' height='80' fill='#f1f5f9'/><path d='M40 18l20 10v24L40 62 20 52V28l20-10zm0 5.2L25.5 30.5 40 37.8l14.5-7.3L40 23.2zM24 34v15.4l14 7V41l-14-7zm32 0l-14 7v15.4l14-7V34z' fill='#94a3b8'/></svg>");
@@ -89,7 +106,7 @@ loadCatalogue().then(list => {
   P = list; byId = new Map(P.map(p => [p.id, p]));
   cats = [...new Set(P.map(p => p.c))];
   brands = [...new Set(P.flatMap(p => p.brands))].sort((a, b) => a.localeCompare(b));
-  $("nProd").textContent = P.length; $("nCat").textContent = cats.length;
+  animNum($("nProd"), P.length); animNum($("nCat"), cats.length);
   readUrl(); chips(); brandUi(); renderCats(); renderBrands(); renderKits(); renderStrips(); render(); drawCart(); drawTpls();
   const m = location.pathname.match(/^\/p\/(\d+)/); if (m && byId.has(+m[1])) openProduct(+m[1], false);
   loadPopular();
@@ -177,6 +194,39 @@ function filtered() {
   if (sort === "az") r = [...r].sort((a, b) => a.n.localeCompare(b.n)); else if (sort === "za") r = [...r].sort((a, b) => b.n.localeCompare(a.n)); else if (sort === "new") r = [...r].sort((a, b) => b.t - a.t || b.id - a.id);
   return r;
 }
+function qtyStepper(initial = 1, label = "Quantity") {
+  const w = el("div", "cqty"), q = el("input", "qty");
+  q.type = "number"; q.min = 1; q.max = 9999; q.value = initial; q.setAttribute("aria-label", label);
+  const m = el("button", "qstep", "−"); m.type = "button"; m.setAttribute("aria-label", "Decrease " + label);
+  const p = el("button", "qstep", "+"); p.type = "button"; p.setAttribute("aria-label", "Increase " + label);
+  m.onclick = () => { q.value = clampQty((+q.value || 1) - 1) };
+  p.onclick = () => { q.value = clampQty((+q.value || 1) + 1) };
+  w.append(m, q, p);
+  return { wrap: w, input: q };
+}
+function brandChipsNode(list) {
+  if (!list || !list.length) return document.createDocumentFragment();
+  const w = el("div", "bchips");
+  list.forEach(bName => {
+    const btn = el("button", "bchip", bName); btn.type = "button";
+    btn.title = "Filter by " + bName;
+    btn.onclick = () => { brand = bName; shown = PAGE; brandUi(); render(); $("catalog").scrollIntoView() };
+    w.appendChild(btn);
+  });
+  return w;
+}
+function drawActiveFilters() {
+  const bar = $("activeFilters"); if (!bar) return;
+  bar.innerHTML = "";
+  const pills = [];
+  if (cat !== "All") pills.push([`Category: ${cat}`, () => { cat = "All"; shown = PAGE; chips(); render() }]);
+  if (brand) pills.push([`Brand: ${brand}`, () => { brand = ""; shown = PAGE; brandUi(); render() }]);
+  if (q) pills.push([`Search: “${q}”`, () => { q = ""; $("search").value = ""; $("heroQ").value = ""; shown = PAGE; render() }]);
+  bar.hidden = !pills.length;
+  pills.forEach(([txt, fn]) => {
+    const b = el("button", "afpill", `${txt} ×`); b.type = "button"; b.onclick = fn; bar.appendChild(b);
+  });
+}
 function tableView(list) {
   const wrap = el("div", "qtable"), tb = el("table"), hd = tb.createTHead().insertRow();
   ["Product", "Code", "Brand", "Qty", ""].forEach(h => hd.appendChild(el("th", "", h)));
@@ -190,11 +240,11 @@ function tableView(list) {
     if (n > 0) meta.appendChild(el("span", "inlist", `In list ×${n}`));
     box.append(im, meta); tdP.appendChild(box);
     tr.insertCell().appendChild(el("span", "sku", "VE-" + p.id));
-    tr.insertCell().textContent = p.brandLabel || "—";
-    const qt = el("input", "qty"); qt.type = "number"; qt.min = 1; qt.max = 9999; qt.value = 1; qt.setAttribute("aria-label", "Quantity for " + p.n);
-    tr.insertCell().appendChild(qt);
+    tr.insertCell().appendChild(brandChipsNode(p.brands));
+    const st = qtyStepper(1, "Quantity for " + p.n);
+    tr.insertCell().appendChild(st.wrap);
     const act = el("div", "qt-act"), ad = el("button", "add", "+ Add"); ad.type = "button";
-    ad.onclick = () => { add(p.id, clampQty(qt.value)); ad.textContent = "Added ✓"; ad.classList.add("done"); setTimeout(() => { ad.textContent = "+ Add"; ad.classList.remove("done") }, 1200) };
+    ad.onclick = () => { add(p.id, clampQty(st.input.value)); ad.textContent = "Added ✓"; ad.classList.add("done"); setTimeout(() => { ad.textContent = "+ Add"; ad.classList.remove("done") }, 1200) };
     act.appendChild(ad);
     tr.insertCell().appendChild(act);
   });
@@ -203,6 +253,7 @@ function tableView(list) {
 function render() {
   syncUrl(); const r = filtered();
   $("resetF").hidden = !(q || brand || cat !== "All");
+  drawActiveFilters();
   $("count").textContent = r.length ? `Showing ${Math.min(shown, r.length)} of ${r.length} products` : "";
   const g = $("grid"); g.innerHTML = "";
   if (!r.length) {
@@ -241,21 +292,26 @@ function card(p) {
   const ph = el("a", "photo"), im = new Image(); ph.href = "/p/" + p.id; ph.setAttribute("aria-label", "View " + p.n);
   setImg(im, pImg(p)); im.alt = p.n; im.loading = "lazy"; im.width = 240; im.height = 192;
   ph.append(im, el("span", "viewcue", "View specs")); ph.onclick = e => { e.preventDefault(); openProduct(p.id) };
-  const b = el("div", "cb"), a = el("div", "act"), qt = el("input", "qty"); qt.type = "number"; qt.min = 1; qt.max = 9999; qt.value = 1; qt.setAttribute("aria-label", "Quantity for " + p.n);
+  const b = el("div", "cb"), a = el("div", "act"), st = qtyStepper(1, "Quantity for " + p.n);
   const ad = el("button", "add", "Add to list"); ad.type = "button";
-  ad.onclick = () => { add(p.id, clampQty(qt.value)); ad.textContent = "Added ✓"; ad.classList.add("done"); setTimeout(() => { ad.textContent = "Add to list"; ad.classList.remove("done") }, 1200) };
-  a.append(qt, ad);
+  ad.onclick = () => { add(p.id, clampQty(st.input.value)); ad.textContent = "Added ✓"; ad.classList.add("done"); setTimeout(() => { ad.textContent = "Add to list"; ad.classList.remove("done") }, 1200) };
+  a.append(st.wrap, ad);
   const h = el("h3"), hl = el("a", "", p.n); hl.href = "/p/" + p.id; hl.onclick = e => { e.preventDefault(); openProduct(p.id) }; h.appendChild(hl);
   const cl = el("label", "cmp"), cb = el("input"); cb.type = "checkbox"; cb.checked = cmp.includes(p.id); cb.onchange = () => toggleCmp(p.id, cb); cl.append(cb, " Compare");
   const top = el("div", "cmeta"); top.append(el("div", "cat", p.c), el("span", "sku", "VE-" + p.id));
   const n = cartQtyOf(p.id);
-  b.append(top, h, p.brandLabel ? el("div", "brandtag", p.brandLabel) : document.createDocumentFragment(), n > 0 ? el("span", "inlist", `In list ×${n}`) : document.createDocumentFragment(), a, cl);
+  b.append(top, h, brandChipsNode(p.brands), n > 0 ? el("span", "inlist", `In list ×${n}`) : document.createDocumentFragment(), a, cl);
   c.append(ph, b); return c;
 }
-/* instant hero autocomplete */
-const sugBox = $("heroSug");
+/* instant hero autocomplete with keyboard navigation */
+const sugBox = $("heroSug"); let sugIdx = -1;
+function hiSug() {
+  if (!sugBox) return;
+  sugBox.querySelectorAll(".sug-row").forEach((r, i) => r.classList.toggle("hi", i === sugIdx));
+}
 function drawSug(term) {
   if (!sugBox) return;
+  sugIdx = -1;
   const words = term.trim().toLowerCase().split(/\s+/).filter(Boolean);
   if (words.length === 0 || term.trim().length < 2 || !P.length) { sugBox.hidden = true; return }
   const hits = P.filter(p => words.every(w => p.hay.includes(w))).map((p, i) => [p, words.reduce((s, w) => s + (p.n.toLowerCase().includes(w) ? 2 : 0) + (p.n.toLowerCase().startsWith(w) ? 1 : 0), 0), i]).sort((a, b) => b[1] - a[1] || a[2] - b[2]).map(x => x[0]);
@@ -276,6 +332,13 @@ function drawSug(term) {
 }
 $("heroQ").addEventListener("input", e => drawSug(e.target.value));
 $("heroQ").addEventListener("focus", e => drawSug(e.target.value));
+$("heroQ").addEventListener("keydown", e => {
+  if (!sugBox || sugBox.hidden) return;
+  const rows = [...sugBox.querySelectorAll(".sug-row")];
+  if (e.key === "ArrowDown") { e.preventDefault(); sugIdx = (sugIdx + 1) % rows.length; hiSug() }
+  else if (e.key === "ArrowUp") { e.preventDefault(); sugIdx = (sugIdx - 1 + rows.length) % rows.length; hiSug() }
+  else if (e.key === "Enter" && sugIdx >= 0 && rows[sugIdx]) { e.preventDefault(); rows[sugIdx].querySelector(".sug-go").click() }
+});
 document.addEventListener("click", e => { if (sugBox && !e.target.closest("#heroSearchWrap")) sugBox.hidden = true });
 document.addEventListener("keydown", e => { if (e.key === "Escape" && sugBox) sugBox.hidden = true });
 
@@ -332,13 +395,13 @@ function add(id, n, d = {}) {
   if (cart.length >= MAXCART) return toast("List is full (" + MAXCART + " items max)");
   const nd = { size: (d.size || "").trim(), make: (d.make || "").trim(), note: (d.note || "").trim() };
   const x = cart.find(i => i.id === id && keyOf(i) === keyOf(nd)); x ? x.q = Math.min(9999, x.q + n) : cart.push({ id, q: n, ...nd });
-  persist(); toast("Added to quotation list");
+  persist(); popBadge(); toast("Added to quotation list", true);
 }
 function addCustom() {
   const n = $("cName").value.trim(); if (!n) { $("cName").focus(); return toast("Enter the product name") }
   if (cart.length >= MAXCART) return toast("List is full (" + MAXCART + " items max)");
   cart.push({ custom: true, name: n, q: clampQty($("cQty").value), size: $("cSize").value.trim(), make: $("cMake").value.trim(), note: $("cNote").value.trim() });
-  ["cName", "cSize", "cMake", "cNote"].forEach(id => $(id).value = ""); $("cQty").value = 1; persist(); toast("Custom item added");
+  ["cName", "cSize", "cMake", "cNote"].forEach(id => $(id).value = ""); $("cQty").value = 1; persist(); popBadge(); toast("Custom item added");
 }
 function openCustom(name) { openDrawer(); $("custom").open = true; if (name) $("cName").value = name; $("cName").focus() }
 function persist() {
@@ -511,20 +574,37 @@ function openProduct(id, push = true) {
   }
   document.title = p.n + " | Vectra Enterprises";
   const b = $("pbody"); b.innerHTML = "";
-  const hd = el("div", "dlg-head"), dt = el("div", "dlg-title");
+  const hd = el("div", "dlg-head"), dt = el("div", "dlg-title"), da = el("div", "dlg-actions");
   dt.append(el("span", "cat", p.c), el("span", "sku", "VE-" + p.id));
+  const navList = filtered(), idx = navList.findIndex(x => x.id === p.id);
+  const prevBtn = el("button", "dlg-nav", "← Prev"); prevBtn.type = "button"; prevBtn.disabled = idx <= 0;
+  prevBtn.onclick = () => idx > 0 && openProduct(navList[idx - 1].id);
+  const nextBtn = el("button", "dlg-nav", "Next →"); nextBtn.type = "button"; nextBtn.disabled = idx < 0 || idx >= navList.length - 1;
+  nextBtn.onclick = () => idx >= 0 && idx < navList.length - 1 && openProduct(navList[idx + 1].id);
   const cl = el("button", "dclose", "×"); cl.type = "button"; cl.setAttribute("aria-label", "Close"); cl.onclick = closeProduct;
-  hd.append(dt, cl); b.appendChild(hd);
+  da.append(prevBtn, nextBtn, cl);
+  hd.append(dt, da); b.appendChild(hd);
   const wrap = el("div", "pgrid"), left = el("div"), main = el("div", "zoom"), mi = new Image(); setImg(mi, pImg(p)); mi.alt = p.n;
   main.append(mi);
-  const zbar = el("div", "zoom-bar"), ztxt = el("span", "", "Original image · Click to zoom"), zopen = el("a", "", "Open full size ↗");
+  const zbar = el("div", "zoom-bar"), ztxt = el("span", "", "Original image · Click to zoom 2.2×"), zopen = el("a", "", "Open full size ↗");
   zopen.target = "_blank"; zopen.rel = "noopener"; zopen.href = p.imgs[0] || "#"; zopen.hidden = !p.imgs[0];
   zbar.append(ztxt, zopen);
-  main.onclick = () => main.classList.toggle("zoomed"); main.onmousemove = e => { if (!main.classList.contains("zoomed")) return; const r = main.getBoundingClientRect(); mi.style.transformOrigin = ((e.clientX - r.left) / r.width * 100) + "% " + ((e.clientY - r.top) / r.height * 100) + "%" };
-  main.onmouseleave = () => main.classList.remove("zoomed"); left.append(main, zbar);
-  if (p.imgs.length > 1) { const th = el("div", "thumbs"); p.imgs.forEach((u, idx) => { const t = new Image(); setImg(t, u); t.alt = ""; if (idx === 0) t.classList.add("active"); t.onclick = () => { setImg(mi, u); zopen.href = u; zopen.hidden = false; main.classList.remove("zoomed"); th.querySelectorAll("img").forEach(x => x.classList.remove("active")); t.classList.add("active") }; th.appendChild(t) }); left.appendChild(th) }
+  main.onclick = () => { const z = main.classList.toggle("zoomed"); ztxt.textContent = z ? "Zoomed 2.2× · Move to pan (click to reset)" : "Original image · Click to zoom 2.2×" };
+  main.onmousemove = e => { if (!main.classList.contains("zoomed")) return; const r = main.getBoundingClientRect(); mi.style.transformOrigin = ((e.clientX - r.left) / r.width * 100) + "% " + ((e.clientY - r.top) / r.height * 100) + "%" };
+  main.onmouseleave = () => { main.classList.remove("zoomed"); ztxt.textContent = "Original image · Click to zoom 2.2×" };
+  left.append(main, zbar);
+  if (p.imgs.length > 1) { const th = el("div", "thumbs"); p.imgs.forEach((u, idx2) => { const t = new Image(); setImg(t, u); t.alt = ""; if (idx2 === 0) t.classList.add("active"); t.onclick = () => { setImg(mi, u); zopen.href = u; zopen.hidden = false; main.classList.remove("zoomed"); ztxt.textContent = "Original image · Click to zoom 2.2×"; th.querySelectorAll("img").forEach(x => x.classList.remove("active")); t.classList.add("active") }; th.appendChild(t) }); left.appendChild(th) }
   const info = el("div", "pinfo"); info.append(el("h2", "", p.n));
-  const meta = [p.brandLabel && "Brand: " + p.brandLabel, p.model && "Model: " + p.model].filter(Boolean).join(" · "); if (meta) info.appendChild(el("p", "meta", meta));
+  if (p.brands.length || p.model) {
+    const mw = el("div", "row"); mw.style.margin = "4px 0 8px";
+    if (p.brands.length) {
+      const bc = brandChipsNode(p.brands);
+      bc.querySelectorAll(".bchip").forEach(btn => { const orig = btn.onclick; btn.onclick = () => { closeProduct(); orig(); }; });
+      mw.appendChild(bc);
+    }
+    if (p.model) mw.appendChild(el("span", "meta", "Model: " + p.model));
+    info.appendChild(mw);
+  }
   info.appendChild(el("p", "pdesc", p.d || "Available in multiple sizes, ratings and brands. Add it to your quotation list and tell us the size, make and quantity you need — we will quote item by item."));
   if (p.specs.length) { const tb = el("table", "spec"); p.specs.forEach(s => { const r = el("tr"); r.append(el("th", "", s.k), el("td", "", s.v)); tb.appendChild(r) }); info.appendChild(tb) }
   if (p.ds) { const a = el("a", "btn ghost", "Download datasheet"); a.href = p.ds; a.target = "_blank"; a.rel = "noopener"; info.appendChild(a) }
@@ -542,6 +622,11 @@ function openProduct(id, push = true) {
 function closeProduct() { if (pd.open) pd.close() }
 pd.addEventListener("close", () => { document.title = "Vectra Enterprises | Industrial Tools, Valves, Welding & MRO Supplier in Vadodara"; if (location.pathname.startsWith("/p/")) { history.pushState(null, "", prevUrl || "/"); readUrl(); chips(); brandUi(); render() } });
 window.addEventListener("popstate", () => { const m = location.pathname.match(/^\/p\/(\d+)/); if (m) openProduct(+m[1], false); else if (pd.open) pd.close() });
+document.addEventListener("keydown", e => {
+  if (!pd.open || /^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement || {}).tagName)) return;
+  if (e.key === "ArrowLeft") { const b = $("pbody").querySelector(".dlg-nav:first-child"); b && !b.disabled && b.click() }
+  else if (e.key === "ArrowRight") { const b = $("pbody").querySelector(".dlg-nav:nth-child(2)"); b && !b.disabled && b.click() }
+});
 document.querySelectorAll("dialog [data-close]").forEach(b => b.onclick = () => b.closest("dialog").close());
 document.querySelectorAll("dialog").forEach(d => d.addEventListener("click", e => { if (e.target === d) d.close() }));
 

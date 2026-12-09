@@ -49,16 +49,39 @@ if (tabPo && tabList && panePo && paneList) {
 if ($("dockPo")) $("dockPo").onclick = () => { $("openBulk") && $("openBulk").click(); setPoTab(true); };
 if ($("dockBulk")) $("dockBulk").onclick = () => { $("openBulk") && $("openBulk").click(); setPoTab(false); };
 
-/* ---------- smart floating WhatsApp (avoids overlapping hero & footer) ---------- */
-const fwa = $("floatWa"), foot = document.querySelector("footer.foot");
-if (fwa) {
-  let footVisible = false;
-  const syncWa = () => fwa.classList.toggle("on", window.scrollY > 300 && !footVisible);
-  if (foot && "IntersectionObserver" in window) {
-    new IntersectionObserver(es => { footVisible = es[0].isIntersecting; syncWa(); }, { threshold: 0.05 }).observe(foot);
-  }
-  window.addEventListener("scroll", syncWa, { passive: true });
-  syncWa();
+/* ---------- smart floating WhatsApp & back-to-top ---------- */
+const fwa = $("floatWa"), bt = $("backTop"), foot = document.querySelector("footer.foot");
+let footVisible = false;
+const syncFloat = () => {
+  const y = window.scrollY;
+  if (fwa) fwa.classList.toggle("on", y > 300 && !footVisible);
+  if (bt) bt.classList.toggle("on", y > 520);
+};
+if (foot && "IntersectionObserver" in window) {
+  new IntersectionObserver(es => { footVisible = es[0].isIntersecting; syncFloat(); }, { threshold: 0.05 }).observe(foot);
+}
+window.addEventListener("scroll", syncFloat, { passive: true });
+syncFloat();
+if (bt) bt.onclick = () => window.scrollTo({ top: 0, behavior: "smooth" });
+
+/* ---------- interactive step launcher, FAQ expand/collapse & scroll reveal ---------- */
+if ($("howStep2")) $("howStep2").onclick = () => $("openCart") && $("openCart").click();
+const faqTog = $("faqToggle");
+if (faqTog) {
+  faqTog.onclick = () => {
+    const items = [...document.querySelectorAll("#faq .faq details")];
+    const openAll = items.some(d => !d.open);
+    items.forEach(d => d.open = openAll);
+    faqTog.textContent = openAll ? "Collapse all" : "Expand all";
+  };
+}
+if ("IntersectionObserver" in window && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+  const obs = new IntersectionObserver(es => {
+    es.forEach(e => { if (e.isIntersecting) { e.target.classList.add("in"); obs.unobserve(e.target); } });
+  }, { threshold: 0.08, rootMargin: "0px 0px -24px 0px" });
+  document.querySelectorAll(".how-btn, .ind, .why > div, .faq details").forEach(el => {
+    el.classList.add("reveal"); obs.observe(el);
+  });
 }
 
 /* ---------- call-back request (stored as an enquiry, so it shows up in the admin workspace) ---------- */
