@@ -167,7 +167,7 @@ function renderCats() {
     const feat = byId.get(CAT_FEATURED[c]);
     const pick = (feat && feat.c === c && feat.imgs.length ? feat : items.find(x => x.imgs.length)) || items[0];
     const media = el("div", "catcard-media"), im = new Image();
-    setImg(im, pImg(pick)); im.alt = c; im.loading = "lazy"; im.width = 240; im.height = 150;
+    setImg(im, pImg(pick)); im.alt = c; im.width = 240; im.height = 150;
     const ico = el("span", "cat-ico"); ico.innerHTML = catSvg(c);
     media.append(im, ico);
     const body = el("div", "catcard-body"), t = el("span", "", c), ft = el("div", "catcard-foot");
@@ -239,7 +239,23 @@ function syncUrl() {
 }
 function chips() {
   const f = $("filters"); f.innerHTML = "";
-  ["All", ...cats].forEach(c => { const b = el("button", "chip", c); b.type = "button"; b.setAttribute("aria-pressed", c === cat); b.onclick = () => { cat = c; shown = PAGE; chips(); render() }; f.appendChild(b) });
+  const sorted = [...cats].sort((a, b) => P.filter(p => p.c === b).length - P.filter(p => p.c === a).length);
+  ["All", ...sorted].forEach(c => {
+    const cnt = c === "All" ? P.length : P.filter(p => p.c === c).length;
+    const b = el("button", "schip"); b.type = "button"; b.dataset.cat = c; b.setAttribute("aria-pressed", c === cat);
+    b.append(el("span", "", c === "All" ? "All Products" : c), el("small", "", String(cnt)));
+    b.onclick = () => { cat = c; shown = PAGE; chips(); render() };
+    f.appendChild(b);
+  });
+  const sel = $("mobCatSel");
+  if (sel) {
+    sel.innerHTML = "";
+    [["All", `All categories (${P.length})`], ...sorted.map(c => [c, `${c} (${P.filter(p => p.c === c).length})`])].forEach(([v, l]) => {
+      const o = el("option", "", l); o.value = v; sel.appendChild(o);
+    });
+    sel.value = cat;
+    sel.onchange = () => { cat = sel.value; shown = PAGE; chips(); render() };
+  }
 }
 function brandUi() {
   $("brandWrap").hidden = !brands.length; const s = $("brandSel"); s.innerHTML = "";
@@ -363,8 +379,8 @@ function card(p) {
   const h = el("h3"), hl = el("a", "", p.n); hl.href = "/p/" + p.id; hl.onclick = e => { e.preventDefault(); openProduct(p.id) }; h.appendChild(hl);
   const cl = el("label", "cmp"), cb = el("input"); cb.type = "checkbox"; cb.checked = cmp.includes(p.id); cb.onchange = () => toggleCmp(p.id, cb); cl.append(cb, " Compare");
   const top = el("div", "cmeta"); top.append(el("div", "cat", p.c), el("span", "sku", "VE-" + p.id));
-  const n = cartQtyOf(p.id);
-  b.append(top, h, brandChipsNode(p.brands), n > 0 ? el("span", "inlist", `In list ×${n}`) : document.createDocumentFragment(), a, cl);
+  const n = cartQtyOf(p.id), bslot = el("div", "bchips-slot"); bslot.appendChild(brandChipsNode(p.brands));
+  b.append(top, h, bslot, n > 0 ? el("span", "inlist", `In list ×${n}`) : document.createDocumentFragment(), a, cl);
   c.append(ph, b); return c;
 }
 /* instant hero autocomplete with keyboard navigation */
@@ -445,7 +461,7 @@ function renderInds() {
     if (!box || !catName) return;
     const items = P.filter(p => p.c === catName && p.imgs.length).slice(0, 3);
     box.innerHTML = "";
-    items.forEach(p => { const im = new Image(); setImg(im, pImg(p)); im.alt = p.n; im.loading = "lazy"; box.appendChild(im) });
+    items.forEach(p => { const sp = el("span"), im = new Image(); setImg(im, pImg(p)); im.alt = p.n; sp.appendChild(im); box.appendChild(sp) });
   });
 }
 function renderKits() {
@@ -458,7 +474,7 @@ function renderKits() {
     const thumbs = el("div", "kit-thumbs"), tags = el("div", "kit-tags");
     k.resolved.forEach(({ p, qty }) => {
       const th = el("a", "kit-thumb"); th.href = "/p/" + p.id; th.title = `${p.n} × ${qty}`;
-      const im = new Image(); setImg(im, pImg(p)); im.alt = p.n; im.loading = "lazy";
+      const im = new Image(); setImg(im, pImg(p)); im.alt = p.n;
       th.append(im, el("span", "kit-qty", "×" + qty));
       th.onclick = e => { e.preventDefault(); openProduct(p.id) };
       thumbs.appendChild(th);

@@ -26,7 +26,7 @@ if (C.quoteTurnaround) { show("factQtW", true); $("factQt").textContent = "Quota
 
 /* ---------- industries: jump to the matching category in the catalogue ---------- */
 document.querySelectorAll(".ind").forEach(b => b.onclick = () => {
-  const want = b.dataset.cat, chip = [...document.querySelectorAll("#filters .chip")].find(c => c.textContent === want);
+  const want = b.dataset.cat, chip = [...document.querySelectorAll("#filters [data-cat]")].find(c => c.dataset.cat === want);
   if (chip) chip.click(); $("catalog").scrollIntoView();
 });
 
@@ -49,20 +49,17 @@ if (tabPo && tabList && panePo && paneList) {
 if ($("dockPo")) $("dockPo").onclick = () => { $("openBulk") && $("openBulk").click(); setPoTab(true); };
 if ($("dockBulk")) $("dockBulk").onclick = () => { $("openBulk") && $("openBulk").click(); setPoTab(false); };
 
-/* ---------- smart floating WhatsApp & back-to-top ---------- */
-const fwa = $("floatWa"), bt = $("backTop"), foot = document.querySelector("footer.foot");
+/* ---------- smart floating WhatsApp ---------- */
+const fwa = $("floatWa"), foot = document.querySelector("footer.foot");
 let footVisible = false;
 const syncFloat = () => {
-  const y = window.scrollY;
-  if (fwa) fwa.classList.toggle("on", y > 300 && !footVisible);
-  if (bt) bt.classList.toggle("on", y > 520);
+  if (fwa) fwa.classList.toggle("on", window.scrollY > 300 && !footVisible);
 };
 if (foot && "IntersectionObserver" in window) {
   new IntersectionObserver(es => { footVisible = es[0].isIntersecting; syncFloat(); }, { threshold: 0.05 }).observe(foot);
 }
 window.addEventListener("scroll", syncFloat, { passive: true });
 syncFloat();
-if (bt) bt.onclick = () => window.scrollTo({ top: 0, behavior: "smooth" });
 
 /* ---------- interactive step launcher, FAQ expand/collapse & scroll reveal ---------- */
 if ($("howStep2")) $("howStep2").onclick = () => $("openCart") && $("openCart").click();
@@ -79,7 +76,7 @@ if ("IntersectionObserver" in window && !window.matchMedia("(prefers-reduced-mot
   const obs = new IntersectionObserver(es => {
     es.forEach(e => { if (e.isIntersecting) { e.target.classList.add("in"); obs.unobserve(e.target); } });
   }, { threshold: 0.08, rootMargin: "0px 0px -24px 0px" });
-  document.querySelectorAll(".how-btn, .ind, .about-tile, .why > div, .faq details").forEach(el => {
+  document.querySelectorAll(".about-tile, .why > div, .faq details").forEach(el => {
     el.classList.add("reveal"); obs.observe(el);
   });
 }
