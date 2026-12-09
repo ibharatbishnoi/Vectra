@@ -107,7 +107,7 @@ loadCatalogue().then(list => {
   cats = [...new Set(P.map(p => p.c))];
   brands = [...new Set(P.flatMap(p => p.brands))].sort((a, b) => a.localeCompare(b));
   animNum($("nProd"), P.length); animNum($("nCat"), cats.length);
-  readUrl(); chips(); brandUi(); renderCats(); renderBrands(); renderKits(); renderStrips(); render(); drawCart(); drawTpls();
+  readUrl(); chips(); brandUi(); renderSpot(); renderCats(); renderBrands(); renderInds(); renderKits(); renderStrips(); render(); drawCart(); drawTpls();
   const m = location.pathname.match(/^\/p\/(\d+)/); if (m && byId.has(+m[1])) openProduct(+m[1], false);
   loadPopular();
 }).catch(() => { $("count").textContent = "The catalogue could not be loaded. Please refresh the page or contact us on WhatsApp."; const b = el("button", "btn ghost", "Retry loading catalogue"); b.type = "button"; b.onclick = () => location.reload(); $("grid").replaceChildren(b); });
@@ -410,6 +410,31 @@ const KITS = [
   { title: "Workshop Welding & Grinding Pack", desc: "Fabrication essentials for maintenance & metalworking bays.", items: [[123, 1], [128, 4], [4, 2], [2, 1]] },
   { title: "Valve & Piping Maintenance Kit", desc: "Common fluid-handling valves, strainers and GI fittings.", items: [[238, 6], [159, 4], [149, 4], [240, 10]] }
 ];
+function renderSpot() {
+  const box = $("heroSpot"); if (!box) return;
+  const picks = [2, 238, 123, 93].map(id => byId.get(id)).filter(Boolean);
+  const list = picks.length >= 4 ? picks : P.slice(0, 4);
+  box.innerHTML = "";
+  list.forEach(p => {
+    const c = el("div", "spot-card"), ph = el("a", "spot-img"), im = new Image();
+    ph.href = "/p/" + p.id; setImg(im, pImg(p)); im.alt = p.n;
+    ph.appendChild(im); ph.onclick = e => { e.preventDefault(); openProduct(p.id) };
+    const nm = el("button", "spot-name", p.n); nm.type = "button"; nm.onclick = () => openProduct(p.id);
+    const ft = el("div", "spot-foot"), ad = el("button", "spot-add", "+ Add"); ad.type = "button";
+    ad.onclick = () => { add(p.id, 1); ad.textContent = "Added ✓"; setTimeout(() => ad.textContent = "+ Add", 1000) };
+    ft.append(el("small", "", "VE-" + p.id), ad);
+    c.append(ph, nm, ft); box.appendChild(c);
+  });
+}
+function renderInds() {
+  document.querySelectorAll("#indGrid .ind").forEach(btn => {
+    const box = btn.querySelector(".ind-imgs"), catName = btn.dataset.cat;
+    if (!box || !catName) return;
+    const items = P.filter(p => p.c === catName && p.imgs.length).slice(0, 3);
+    box.innerHTML = "";
+    items.forEach(p => { const im = new Image(); setImg(im, pImg(p)); im.alt = p.n; im.loading = "lazy"; box.appendChild(im) });
+  });
+}
 function renderKits() {
   const wrap = $("kitsWrap"), box = $("kits"); if (!wrap || !box) return;
   const active = KITS.map(k => ({ ...k, resolved: k.items.map(([id, qty]) => ({ p: byId.get(id), qty })).filter(x => x.p) })).filter(k => k.resolved.length >= 2);
@@ -417,9 +442,16 @@ function renderKits() {
   box.innerHTML = "";
   active.forEach(k => {
     const card2 = el("article", "kit");
-    card2.append(el("h3", "", k.title), el("p", "", k.desc));
-    const ul = el("ul");
-    k.resolved.forEach(({ p, qty }) => ul.appendChild(el("li", "", `${p.n} × ${qty}`)));
+    const thumbs = el("div", "kit-thumbs"), tags = el("div", "kit-tags");
+    k.resolved.forEach(({ p, qty }) => {
+      const th = el("a", "kit-thumb"); th.href = "/p/" + p.id; th.title = `${p.n} × ${qty}`;
+      const im = new Image(); setImg(im, pImg(p)); im.alt = p.n; im.loading = "lazy";
+      th.append(im, el("span", "kit-qty", "×" + qty));
+      th.onclick = e => { e.preventDefault(); openProduct(p.id) };
+      thumbs.appendChild(th);
+      tags.appendChild(el("span", "", `${p.n} ×${qty}`));
+    });
+    card2.append(thumbs, el("h3", "", k.title), tags);
     const ft = el("div", "kit-foot"), btn = el("button", "btn sm", "Add kit to list"); btn.type = "button";
     btn.onclick = () => {
       k.resolved.forEach(({ p, qty }) => {
@@ -427,10 +459,10 @@ function renderKits() {
         if (ex) ex.q = Math.min(9999, ex.q + qty);
         else if (cart.length < MAXCART) cart.push({ id: p.id, q: qty, size: "", make: "", note: "" });
       });
-      persist(); toast(`${k.title} added`); openDrawer();
+      persist(); popBadge(); toast(`${k.title} added`, true);
     };
     ft.append(el("span", "hint", `${k.resolved.length} items`), btn);
-    card2.append(ul, ft); box.appendChild(card2);
+    card2.append(ft); box.appendChild(card2);
   });
 }
 
@@ -656,7 +688,7 @@ function openProduct(id, push = true) {
     if (p.model) mw.appendChild(el("span", "meta", "Model: " + p.model));
     info.appendChild(mw);
   }
-  info.appendChild(el("p", "pdesc", p.d || "Available in multiple sizes, ratings and brands. Add it to your quotation list and tell us the size, make and quantity you need — we will quote item by item."));
+  info.appendChild(el("p", "pdesc", p.d || "Set quantity, size or brand below to add this item to your GST quotation list."));
   if (p.specs.length) { const tb = el("table", "spec"); p.specs.forEach(s => { const r = el("tr"); r.append(el("th", "", s.k), el("td", "", s.v)); tb.appendChild(r) }); info.appendChild(tb) }
   if (p.ds) { const a = el("a", "btn ghost", "Download datasheet"); a.href = p.ds; a.target = "_blank"; a.rel = "noopener"; info.appendChild(a) }
   const d = { size: "", make: "", note: "" }; const fm = el("div", "pform"); fm.appendChild(fields(d));
