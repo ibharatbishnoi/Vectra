@@ -9,6 +9,8 @@
  *   ANTHROPIC_MODEL     optional, default "claude-sonnet-5-5"
  *   ALLOWED_ORIGINS     optional, comma-separated extra origins (e.g. your custom domain)
  */
+const fs = require("fs");
+const path = require("path");
 const MODEL = process.env.ANTHROPIC_MODEL || "claude-sonnet-5-5";
 const MAX_TEXT = 60000, MAX_B64 = 4300000, MAX_ITEMS = 200;
 const RATE = { windowMs: 10 * 60 * 1000, max: 8 };           // per IP, per warm instance (see README for stronger limits)
@@ -60,14 +62,23 @@ Call submit_po_items exactly once.`;
 let catCache = { at: 0, list: [] };
 async function catalogue(host) {
   if (Date.now() - catCache.at < 10 * 60 * 1000 && catCache.list.length) return catCache.list;
+  let j = null;
   try {
-    const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 5000);
-    const r = await fetch(`https://${host}/products.json`, { signal: ctl.signal }); clearTimeout(t);
-    if (!r.ok) throw new Error("catalogue " + r.status);
-    const j = await r.json(), arr = Array.isArray(j) ? j : j.products || j.items || Object.values(j).find(Array.isArray) || [];
+    j = JSON.parse(await fs.promises.readFile(path.join(process.cwd(), "products.json"), "utf8"));
+  } catch { /* fall back to HTTP fetch */ }
+  if (!j && host) {
+    try {
+      const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 5000);
+      const r = await fetch(`https://${host}/products.json`, { signal: ctl.signal }); clearTimeout(t);
+      if (!r.ok) throw new Error("catalogue " + r.status);
+      j = await r.json();
+    } catch (e) { console.error("catalogue fetch failed", e.message) }
+  }
+  if (j) {
+    const arr = Array.isArray(j) ? j : j.products || j.items || Object.values(j).find(Array.isArray) || [];
     const list = arr.filter(p => p && p.id != null && p.n && p.active !== false).map(p => [Number(p.id), String(p.n).slice(0, 80), String(p.brand || "").slice(0, 30)]);
     if (list.length) catCache = { at: Date.now(), list };
-  } catch (e) { console.error("catalogue fetch failed", e.message) }
+  }
   return catCache.list;
 }
 
