@@ -30,20 +30,35 @@ document.querySelectorAll(".ind").forEach(b => b.onclick = () => {
   if (chip) chip.click(); $("catalog").scrollIntoView();
 });
 
-/* ---------- hero quick-search pills & PO/List modal tabs ---------- */
+/* ---------- hero quick-search pills, PO/List modal tabs & procurement dock ---------- */
 document.querySelectorAll(".htag").forEach(b => b.onclick = () => {
   const hq = $("heroQ"), hf = $("heroForm");
   if (hq && hf) { hq.value = b.dataset.q || b.textContent; hf.dispatchEvent(new Event("submit", { cancelable: true })); }
 });
 const tabPo = $("tabPo"), tabList = $("tabList"), panePo = $("panePo"), paneList = $("paneList");
+let setPoTab = () => {};
 if (tabPo && tabList && panePo && paneList) {
-  const setTab = isPo => {
+  setPoTab = isPo => {
     tabPo.setAttribute("aria-selected", String(isPo));
     tabList.setAttribute("aria-selected", String(!isPo));
     panePo.hidden = !isPo; paneList.hidden = isPo;
   };
-  tabPo.onclick = () => setTab(true);
-  tabList.onclick = () => setTab(false);
+  tabPo.onclick = () => setPoTab(true);
+  tabList.onclick = () => setPoTab(false);
+}
+if ($("dockPo")) $("dockPo").onclick = () => { $("openBulk") && $("openBulk").click(); setPoTab(true); };
+if ($("dockBulk")) $("dockBulk").onclick = () => { $("openBulk") && $("openBulk").click(); setPoTab(false); };
+
+/* ---------- smart floating WhatsApp (avoids overlapping hero & footer) ---------- */
+const fwa = $("floatWa"), foot = document.querySelector("footer.foot");
+if (fwa) {
+  let footVisible = false;
+  const syncWa = () => fwa.classList.toggle("on", window.scrollY > 300 && !footVisible);
+  if (foot && "IntersectionObserver" in window) {
+    new IntersectionObserver(es => { footVisible = es[0].isIntersecting; syncWa(); }, { threshold: 0.05 }).observe(foot);
+  }
+  window.addEventListener("scroll", syncWa, { passive: true });
+  syncWa();
 }
 
 /* ---------- call-back request (stored as an enquiry, so it shows up in the admin workspace) ---------- */

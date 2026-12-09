@@ -2,10 +2,10 @@
 (() => {
 const V = window.Vectra, db = V.db, safe = V.safe;
 const $ = id => document.getElementById(id);
-const PAGE = 24, MAXCART = 100, KEY = "vectra_cart_v2", CKEY = "vectra_contact_v2", RKEY = "vectra_recent_v3", EKEY = "vectra_enquiries_v3";
+const PAGE = 24, MAXCART = 100, KEY = "vectra_cart_v2", CKEY = "vectra_contact_v2", RKEY = "vectra_recent_v3", EKEY = "vectra_enquiries_v3", TKEY = "vectra_tpls_v1";
 const WA = "917597577129";
 let P = [], byId = new Map(), cats = [], brands = [], popular = [];
-let cat = "All", brand = "", sort = "default", q = "", shown = PAGE, cart = load(KEY, []), cmp = [], files = [], cur = null;
+let cat = "All", brand = "", sort = "default", q = "", shown = PAGE, viewMode = "grid", cart = load(KEY, []), cmp = [], files = [], cur = null;
 
 function load(k, d) { try { return JSON.parse(localStorage.getItem(k)) || d } catch { return d } }
 function save(k, v) { try { localStorage.setItem(k, JSON.stringify(v)) } catch { } }
@@ -18,6 +18,12 @@ const clampQty = v => Math.min(9999, Math.max(1, parseInt(v, 10) || 1));
 const spec = x => [x.size && "Size: " + x.size, x.make && "Make: " + x.make, x.note].filter(Boolean).join(", ");
 const PH = "data:image/svg+xml," + encodeURIComponent("<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 80 80'><rect width='80' height='80' fill='#f1f5f9'/><path d='M40 18l20 10v24L40 62 20 52V28l20-10zm0 5.2L25.5 30.5 40 37.8l14.5-7.3L40 23.2zM24 34v15.4l14 7V41l-14-7zm32 0l-14 7v15.4l14-7V34z' fill='#94a3b8'/></svg>");
 const pImg = p => p.imgs[0] || PH;
+function setImg(im, src) {
+  const s = src || PH;
+  im.src = s;
+  im.classList.toggle("is-ph", s === PH);
+  im.onerror = () => { im.onerror = null; im.src = PH; im.classList.add("is-ph") };
+}
 
 /* ================= catalogue loading (database first, products.json as fallback) ================= */
 const tok = s => (String(s).toLowerCase().match(/[a-z0-9]+/g) || []).map(w => w.length > 3 && w.endsWith("s") ? w.slice(0, -1) : w);
@@ -38,10 +44,24 @@ const CATEGORY_ALIASES = {
   "Pumps & Motors": "Pumps, Motors & Electrical",
   "Measuring Tools": "Measuring, Survey & Lighting"
 };
+const BRAND_CANON = { kpt: "KPT", bosch: "Bosch", hikoki: "HiKOKI", makita: "Makita", stanley: "Stanley", taparia: "Taparia", everest: "Everest", "de-neers": "De-Neers", "de neers": "De-Neers", udyogi: "Udyogi", karam: "Karam", acme: "ACME", "allen copper": "Allen Cooper", "allen cooper": "Allen Cooper" };
+function parseBrands(raw) {
+  if (!raw) return [];
+  const out = [], seen = new Set();
+  String(raw).split(/[,;/&]|\band\b/i).forEach(part => {
+    const clean = part.replace(/\betc\.?$/i, "").replace(/\s+/g, " ").trim();
+    if (!clean) return;
+    const canon = BRAND_CANON[clean.toLowerCase()] || clean.replace(/\b\w/g, c => c.toUpperCase());
+    if (!seen.has(canon)) { seen.add(canon); out.push(canon); }
+  });
+  return out;
+}
 function finish(p) {
   p.c = CATEGORY_ALIASES[p.c] || p.c;
+  p.brands = parseBrands(p.brand);
+  p.brandLabel = p.brands.join(" · ");
   const specText = (p.specs || []).map(x => `${x.k || ""} ${x.v || ""}`).join(" ");
-  const searchText = [p.n, p.c, p.brand, p.model, p.d, specText, `VE-${p.id}`, p.id].join(" ");
+  const searchText = [p.n, p.c, p.brand, p.brandLabel, p.model, p.d, specText, `VE-${p.id}`, p.id].join(" ");
   p.tokens = new Set(tok(searchText));
   p.hay = searchText.toLowerCase();
   return p;
@@ -68,9 +88,9 @@ async function loadCatalogue() {
 loadCatalogue().then(list => {
   P = list; byId = new Map(P.map(p => [p.id, p]));
   cats = [...new Set(P.map(p => p.c))];
-  brands = [...new Set(P.map(p => p.brand).filter(Boolean))].sort((a, b) => a.localeCompare(b));
+  brands = [...new Set(P.flatMap(p => p.brands))].sort((a, b) => a.localeCompare(b));
   $("nProd").textContent = P.length; $("nCat").textContent = cats.length;
-  readUrl(); chips(); brandUi(); renderCats(); renderBrands(); renderStrips(); render(); drawCart();
+  readUrl(); chips(); brandUi(); renderCats(); renderBrands(); renderKits(); renderStrips(); render(); drawCart(); drawTpls();
   const m = location.pathname.match(/^\/p\/(\d+)/); if (m && byId.has(+m[1])) openProduct(+m[1], false);
   loadPopular();
 }).catch(() => { $("count").textContent = "The catalogue could not be loaded. Please refresh the page or contact us on WhatsApp."; const b = el("button", "btn ghost", "Retry loading catalogue"); b.type = "button"; b.onclick = () => location.reload(); $("grid").replaceChildren(b); });
@@ -84,7 +104,7 @@ function renderCats() {
   const visible = showAllCats ? sorted : sorted.slice(0, 10);
   visible.forEach(c => {
     const items = P.filter(p => p.c === c), b = el("button", "catcard"); b.type = "button";
-    const im = new Image(); im.src = pImg(items[0]); im.alt = ""; im.loading = "lazy"; im.width = 80; im.height = 80; im.onerror = () => { im.onerror = null; im.src = PH };
+    const im = new Image(); setImg(im, pImg(items[0])); im.alt = ""; im.loading = "lazy"; im.width = 54; im.height = 54;
     const t = el("span", "", c), n = el("small", "", items.length + " products"); const w = el("div"); w.append(t, n);
     b.append(im, w); b.onclick = () => { cat = c; brand = ""; shown = PAGE; chips(); brandUi(); render(); $("catalog").scrollIntoView() }; box.appendChild(b);
   });
@@ -102,7 +122,7 @@ function renderBrands() {
 function strip(secId, boxId, list) {
   const sec = $(secId), box = $(boxId); box.innerHTML = ""; sec.hidden = !list.length; if (!list.length) return;
   list.forEach(p => {
-    const a = el("a", "scard"); a.href = "/p/" + p.id; const im = new Image(); im.src = pImg(p); im.alt = ""; im.loading = "lazy"; im.width = 64; im.height = 64; im.onerror = () => { im.onerror = null; im.src = PH };
+    const a = el("a", "scard"); a.href = "/p/" + p.id; const im = new Image(); setImg(im, pImg(p)); im.alt = ""; im.loading = "lazy"; im.width = 56; im.height = 56;
     a.append(im, el("span", "", p.n)); a.onclick = e => { e.preventDefault(); openProduct(p.id) }; box.appendChild(a);
   });
 }
@@ -117,7 +137,26 @@ async function loadPopular() {
 }
 
 /* ================= filters, URL state, grid ================= */
-function readUrl() { const u = new URLSearchParams(location.search); if (location.pathname.startsWith("/p/")) return; q = (u.get("q") || "").trim(); const c = u.get("c"); if (c && cats.includes(c)) cat = c; brand = u.get("b") || ""; sort = u.get("s") || "default"; $("search").value = q; $("sortSel").value = sort }
+function readUrl() {
+  const u = new URLSearchParams(location.search);
+  const shared = u.get("list");
+  if (shared && byId.size) {
+    let added = 0;
+    shared.split(",").slice(0, MAXCART).forEach(tok2 => {
+      const [idS, qS] = tok2.split(":"), id = +idS, p = byId.get(id);
+      if (!p) return;
+      const qty = clampQty(qS || 1), ex = cart.find(i => !i.custom && i.id === id && !keyOf(i));
+      if (ex) ex.q = Math.min(9999, ex.q + qty);
+      else if (cart.length < MAXCART) cart.push({ id, q: qty, size: "", make: "", note: "" });
+      added++;
+    });
+    if (added) { persist(); toast(`Loaded ${added} shared item(s) into your list`); openDrawer() }
+    u.delete("list");
+    const qs = u.toString(); history.replaceState(null, "", location.pathname + (qs ? "?" + qs : "") + location.hash);
+  }
+  if (location.pathname.startsWith("/p/")) return;
+  q = (u.get("q") || "").trim(); const c = u.get("c"); if (c && cats.includes(c)) cat = c; brand = u.get("b") || ""; sort = u.get("s") || "default"; $("search").value = q; $("sortSel").value = sort;
+}
 function syncUrl() {
   if (location.pathname.startsWith("/p/")) return; const u = new URLSearchParams();
   if (q) u.set("q", q); if (cat !== "All") u.set("c", cat); if (brand) u.set("b", brand); if (sort !== "default") u.set("s", sort);
@@ -133,10 +172,33 @@ function brandUi() {
 }
 function filtered() {
   const words = q.toLowerCase().split(/\s+/).filter(Boolean);
-  let r = P.filter(p => (cat === "All" || p.c === cat) && (!brand || p.brand === brand) && words.every(w => p.hay.includes(w)));
+  let r = P.filter(p => (cat === "All" || p.c === cat) && (!brand || p.brands.includes(brand)) && words.every(w => p.hay.includes(w)));
   if (words.length) { const sc = p => words.reduce((s, w) => s + (p.n.toLowerCase().includes(w) ? 2 : 0) + (p.n.toLowerCase().startsWith(w) ? 1 : 0), 0); r = r.map((p, i) => [p, sc(p), i]).sort((a, b) => b[1] - a[1] || a[2] - b[2]).map(x => x[0]) }
   if (sort === "az") r = [...r].sort((a, b) => a.n.localeCompare(b.n)); else if (sort === "za") r = [...r].sort((a, b) => b.n.localeCompare(a.n)); else if (sort === "new") r = [...r].sort((a, b) => b.t - a.t || b.id - a.id);
   return r;
+}
+function tableView(list) {
+  const wrap = el("div", "qtable"), tb = el("table"), hd = tb.createTHead().insertRow();
+  ["Product", "Code", "Brand", "Qty", ""].forEach(h => hd.appendChild(el("th", "", h)));
+  const body = tb.createTBody();
+  list.forEach(p => {
+    const tr = body.insertRow(); tr.dataset.pid = p.id;
+    const tdP = tr.insertCell(), box = el("div", "qt-prod"), im = new Image(); setImg(im, pImg(p)); im.alt = "";
+    const meta = el("div"), nm = el("button", "qt-name", p.n); nm.type = "button"; nm.onclick = () => openProduct(p.id);
+    const n = cartQtyOf(p.id);
+    meta.append(nm, el("small", "hint", p.c));
+    if (n > 0) meta.appendChild(el("span", "inlist", `In list ×${n}`));
+    box.append(im, meta); tdP.appendChild(box);
+    tr.insertCell().appendChild(el("span", "sku", "VE-" + p.id));
+    tr.insertCell().textContent = p.brandLabel || "—";
+    const qt = el("input", "qty"); qt.type = "number"; qt.min = 1; qt.max = 9999; qt.value = 1; qt.setAttribute("aria-label", "Quantity for " + p.n);
+    tr.insertCell().appendChild(qt);
+    const act = el("div", "qt-act"), ad = el("button", "add", "+ Add"); ad.type = "button";
+    ad.onclick = () => { add(p.id, clampQty(qt.value)); ad.textContent = "Added ✓"; ad.classList.add("done"); setTimeout(() => { ad.textContent = "+ Add"; ad.classList.remove("done") }, 1200) };
+    act.appendChild(ad);
+    tr.insertCell().appendChild(act);
+  });
+  wrap.appendChild(tb); return wrap;
 }
 function render() {
   syncUrl(); const r = filtered();
@@ -147,19 +209,29 @@ function render() {
     const e = el("div", "empty", "No products match. You can add it to your list manually and we will quote it. "), b = el("button", "btn ghost", q ? `Add “${q}” manually` : "Add a custom item");
     b.type = "button"; b.onclick = () => openCustom(q); e.appendChild(b); g.appendChild(e); $("more").hidden = true; return;
   }
-  const fr = document.createDocumentFragment();
-  r.slice(0, shown).forEach(p => fr.appendChild(card(p)));
-  g.appendChild(fr); $("more").hidden = r.length <= shown;
+  if (viewMode === "table") {
+    g.appendChild(tableView(r.slice(0, shown)));
+  } else {
+    const fr = document.createDocumentFragment();
+    r.slice(0, shown).forEach(p => fr.appendChild(card(p)));
+    g.appendChild(fr);
+  }
+  $("more").hidden = r.length <= shown;
 }
 function cartQtyOf(id) {
   return cart.reduce((s, i) => !i.custom && i.id === id ? s + i.q : s, 0);
 }
 function syncCardStates() {
-  document.querySelectorAll("#grid .card[data-pid]").forEach(c => {
+  document.querySelectorAll("#grid [data-pid]").forEach(c => {
     const n = cartQtyOf(+c.dataset.pid);
     let tag = c.querySelector(".inlist");
     if (n > 0) {
-      if (!tag) { tag = el("span", "inlist"); c.querySelector(".cb").insertBefore(tag, c.querySelector(".act")); }
+      if (!tag) {
+        tag = el("span", "inlist");
+        const cb = c.querySelector(".cb");
+        if (cb) cb.insertBefore(tag, c.querySelector(".act"));
+        else { const d = c.querySelector(".qt-prod > div"); if (d) d.appendChild(tag); }
+      }
       tag.textContent = `In list ×${n}`;
     } else if (tag) tag.remove();
   });
@@ -167,7 +239,7 @@ function syncCardStates() {
 function card(p) {
   const c = el("article", "card"); c.dataset.pid = p.id;
   const ph = el("a", "photo"), im = new Image(); ph.href = "/p/" + p.id; ph.setAttribute("aria-label", "View " + p.n);
-  im.src = pImg(p); im.alt = p.n; im.loading = "lazy"; im.width = 240; im.height = 212; im.onerror = () => { im.onerror = null; im.src = PH };
+  setImg(im, pImg(p)); im.alt = p.n; im.loading = "lazy"; im.width = 240; im.height = 192;
   ph.append(im, el("span", "viewcue", "View specs")); ph.onclick = e => { e.preventDefault(); openProduct(p.id) };
   const b = el("div", "cb"), a = el("div", "act"), qt = el("input", "qty"); qt.type = "number"; qt.min = 1; qt.max = 9999; qt.value = 1; qt.setAttribute("aria-label", "Quantity for " + p.n);
   const ad = el("button", "add", "Add to list"); ad.type = "button";
@@ -177,15 +249,76 @@ function card(p) {
   const cl = el("label", "cmp"), cb = el("input"); cb.type = "checkbox"; cb.checked = cmp.includes(p.id); cb.onchange = () => toggleCmp(p.id, cb); cl.append(cb, " Compare");
   const top = el("div", "cmeta"); top.append(el("div", "cat", p.c), el("span", "sku", "VE-" + p.id));
   const n = cartQtyOf(p.id);
-  b.append(top, h, p.brand ? el("div", "brandtag", p.brand) : document.createDocumentFragment(), n > 0 ? el("span", "inlist", `In list ×${n}`) : document.createDocumentFragment(), a, cl);
+  b.append(top, h, p.brandLabel ? el("div", "brandtag", p.brandLabel) : document.createDocumentFragment(), n > 0 ? el("span", "inlist", `In list ×${n}`) : document.createDocumentFragment(), a, cl);
   c.append(ph, b); return c;
 }
+/* instant hero autocomplete */
+const sugBox = $("heroSug");
+function drawSug(term) {
+  if (!sugBox) return;
+  const words = term.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  if (words.length === 0 || term.trim().length < 2 || !P.length) { sugBox.hidden = true; return }
+  const hits = P.filter(p => words.every(w => p.hay.includes(w))).map((p, i) => [p, words.reduce((s, w) => s + (p.n.toLowerCase().includes(w) ? 2 : 0) + (p.n.toLowerCase().startsWith(w) ? 1 : 0), 0), i]).sort((a, b) => b[1] - a[1] || a[2] - b[2]).map(x => x[0]);
+  if (!hits.length) { sugBox.hidden = true; return }
+  sugBox.innerHTML = "";
+  hits.slice(0, 6).forEach(p => {
+    const row = el("div", "sug-row"), go = el("button", "sug-go"); go.type = "button";
+    const im = new Image(); setImg(im, pImg(p)); im.alt = "";
+    const inf = el("div", "sug-info"); inf.append(el("strong", "", p.n), el("small", "", `${p.c} · VE-${p.id}${p.brandLabel ? " · " + p.brandLabel : ""}`));
+    go.append(im, inf); go.onclick = () => { sugBox.hidden = true; openProduct(p.id) };
+    const ad = el("button", "btn sm", "+ Add"); ad.type = "button";
+    ad.onclick = () => { add(p.id, 1); ad.textContent = "Added ✓"; setTimeout(() => ad.textContent = "+ Add", 1000) };
+    row.append(go, ad); sugBox.appendChild(row);
+  });
+  const ft = el("div", "sug-foot"), all = el("button", "linkbtn", `View all ${hits.length} matching products →`);
+  all.type = "button"; all.onclick = () => { sugBox.hidden = true; $("heroForm").dispatchEvent(new Event("submit", { cancelable: true })) };
+  ft.append(el("span", "hint", `${hits.length} match(es)`), all); sugBox.appendChild(ft); sugBox.hidden = false;
+}
+$("heroQ").addEventListener("input", e => drawSug(e.target.value));
+$("heroQ").addEventListener("focus", e => drawSug(e.target.value));
+document.addEventListener("click", e => { if (sugBox && !e.target.closest("#heroSearchWrap")) sugBox.hidden = true });
+document.addEventListener("keydown", e => { if (e.key === "Escape" && sugBox) sugBox.hidden = true });
+
 let t; $("search").addEventListener("input", e => { clearTimeout(t); t = setTimeout(() => { q = e.target.value.trim(); shown = PAGE; render() }, 150) });
-$("heroForm").onsubmit = e => { e.preventDefault(); q = $("heroQ").value.trim(); cat = "All"; brand = ""; $("search").value = q; shown = PAGE; chips(); brandUi(); render(); $("catalog").scrollIntoView() };
+$("heroForm").onsubmit = e => { e.preventDefault(); if (sugBox) sugBox.hidden = true; q = $("heroQ").value.trim(); cat = "All"; brand = ""; $("search").value = q; shown = PAGE; chips(); brandUi(); render(); $("catalog").scrollIntoView() };
 $("more").onclick = () => { shown += PAGE; render() };
 $("sortSel").onchange = e => { sort = e.target.value; render() };
 $("brandSel").onchange = e => { brand = e.target.value; shown = PAGE; render() };
+if ($("viewGrid") && $("viewTable")) {
+  const setV = m => { viewMode = m; $("viewGrid").setAttribute("aria-pressed", String(m === "grid")); $("viewTable").setAttribute("aria-pressed", String(m === "table")); render() };
+  $("viewGrid").onclick = () => setV("grid"); $("viewTable").onclick = () => setV("table");
+}
 $("resetF").onclick = () => { q = ""; brand = ""; cat = "All"; $("search").value = ""; $("heroQ").value = ""; $("brandSel").value = ""; shown = PAGE; chips(); render() };
+
+/* ================= MRO starter kits ================= */
+const KITS = [
+  { title: "Site Safety & PPE Kit", desc: "Core personal protective gear for plant, road & construction crews.", items: [[93, 10], [89, 20], [90, 10], [84, 10]] },
+  { title: "Workshop Welding & Grinding Pack", desc: "Fabrication essentials for maintenance & metalworking bays.", items: [[123, 1], [128, 4], [4, 2], [2, 1]] },
+  { title: "Valve & Piping Maintenance Kit", desc: "Common fluid-handling valves, strainers and GI fittings.", items: [[238, 6], [159, 4], [149, 4], [240, 10]] }
+];
+function renderKits() {
+  const wrap = $("kitsWrap"), box = $("kits"); if (!wrap || !box) return;
+  const active = KITS.map(k => ({ ...k, resolved: k.items.map(([id, qty]) => ({ p: byId.get(id), qty })).filter(x => x.p) })).filter(k => k.resolved.length >= 2);
+  wrap.hidden = !active.length; if (!active.length) return;
+  box.innerHTML = "";
+  active.forEach(k => {
+    const card2 = el("article", "kit");
+    card2.append(el("h3", "", k.title), el("p", "", k.desc));
+    const ul = el("ul");
+    k.resolved.forEach(({ p, qty }) => ul.appendChild(el("li", "", `${p.n} × ${qty}`)));
+    const ft = el("div", "kit-foot"), btn = el("button", "btn sm", "Add kit to list"); btn.type = "button";
+    btn.onclick = () => {
+      k.resolved.forEach(({ p, qty }) => {
+        const ex = cart.find(i => !i.custom && i.id === p.id && !keyOf(i));
+        if (ex) ex.q = Math.min(9999, ex.q + qty);
+        else if (cart.length < MAXCART) cart.push({ id: p.id, q: qty, size: "", make: "", note: "" });
+      });
+      persist(); toast(`${k.title} added`); openDrawer();
+    };
+    ft.append(el("span", "hint", `${k.resolved.length} items`), btn);
+    card2.append(ul, ft); box.appendChild(card2);
+  });
+}
 
 /* ================= quotation list ================= */
 const FIELDS = [["size", "Size / specification", "e.g. 4 inch, 1.5 HP, 25 mm"], ["make", "Make / brand", "e.g. Bosch, Kirloskar"], ["note", "Other info", "Any extra detail"]];
@@ -226,7 +359,7 @@ function drawCart() {
     r.append(b1, b2); em.append(p, r); L.appendChild(em); return;
   }
   rows.forEach(({ i, p }) => {
-    const d = el("div", "line"), im = new Image(); im.src = p.imgs[0] || PH; im.alt = ""; im.onerror = () => { im.onerror = null; im.src = PH };
+    const d = el("div", "line"), im = new Image(); setImg(im, p.imgs[0]); im.alt = "";
     const qw = el("div", "lqty"), q = el("input", "qty"); q.type = "number"; q.min = 1; q.max = 9999; q.value = i.q; q.setAttribute("aria-label", "Quantity for " + p.n);
     const qm = el("button", "qstep", "−"); qm.type = "button"; qm.setAttribute("aria-label", "Decrease quantity");
     const qp = el("button", "qstep", "+"); qp.type = "button"; qp.setAttribute("aria-label", "Increase quantity");
@@ -258,6 +391,49 @@ $("burger").onclick = () => { const n = $("nav").classList.toggle("on"); $("burg
 $("nav").addEventListener("click", e => { if (e.target.tagName === "A" || e.target.tagName === "BUTTON") { $("nav").classList.remove("on"); $("burger").setAttribute("aria-expanded", "false") } });
 $("clear").onclick = () => { cart = []; files = []; drawFiles(); persist(); msg("") };
 $("drawBulk").onclick = () => { closeDrawer(); openBulk() };
+
+/* shareable link, saved templates & draft RFQ printout */
+if ($("shareLink")) $("shareLink").onclick = async () => {
+  const pairs = cart.filter(i => !i.custom && i.id).map(i => `${i.id}:${i.q}`);
+  if (!pairs.length) return toast("Add catalogue products to share a link");
+  const url = `${location.origin}/?list=${pairs.join(",")}`;
+  try { await navigator.clipboard.writeText(url); toast("Shareable list link copied") } catch { prompt("Copy this list link:", url) }
+};
+function drawTpls() {
+  const bar = $("tplBar"); if (!bar) return;
+  const list = load(TKEY, []); bar.innerHTML = ""; bar.hidden = !list.length;
+  if (!list.length) return;
+  bar.appendChild(el("span", "hint", "Saved:"));
+  list.forEach((tp, idx) => {
+    const ch = el("span", "tpl-chip"), b = el("button", "", `${tp.name} (${tp.items.length})`); b.type = "button";
+    b.onclick = () => {
+      if (!confirm(`Load saved template “${tp.name}” into your list?`)) return;
+      tp.items.forEach(x => {
+        if (x.custom) { if (cart.length < MAXCART) cart.push({ ...x }); return }
+        const ex = cart.find(i => !i.custom && i.id === x.id && keyOf(i) === keyOf(x));
+        if (ex) ex.q = Math.min(9999, ex.q + x.q); else if (cart.length < MAXCART) cart.push({ ...x });
+      });
+      persist(); toast(`Loaded “${tp.name}”`);
+    };
+    const del = el("button", "tpl-del", "×"); del.type = "button"; del.setAttribute("aria-label", "Delete template " + tp.name);
+    del.onclick = () => { const next = load(TKEY, []); next.splice(idx, 1); save(TKEY, next); drawTpls() };
+    ch.append(b, del); bar.appendChild(ch);
+  });
+}
+if ($("saveTpl")) $("saveTpl").onclick = () => {
+  if (!cart.length) return toast("Your list is empty");
+  const name = (prompt("Template name (e.g. Monthly PPE):") || "").trim().slice(0, 40);
+  if (!name) return;
+  const list = load(TKEY, []).filter(x => x.name.toLowerCase() !== name.toLowerCase());
+  list.unshift({ name, items: cart.slice(0, MAXCART) });
+  save(TKEY, list.slice(0, 5)); drawTpls(); toast(`Saved template “${name}”`);
+};
+if ($("printDraft")) $("printDraft").onclick = () => {
+  const rows = window.VectraList.rows(); if (!rows.length) return toast("Your list is empty");
+  const buyer = $("fName").value.trim(), phone = $("fPhone").value.trim(), gst = $("fGst").value.trim().toUpperCase(), notes = $("fNotes").value.trim();
+  const trs = rows.map((x, i) => `<tr><td>${i + 1}</td><td><b>${safe(x.name)}</b></td><td>${safe(x.size || "—")}</td><td>${safe(x.make || "—")}</td><td>${safe(x.note || "—")}</td><td style="text-align:right"><b>${safe(x.qty)}</b></td></tr>`).join("");
+  V.printHtml(`<div style="font:13px/1.45 Arial,Helvetica,sans-serif;color:#141f2c"><div style="display:flex;justify-content:space-between;border-bottom:3px solid #be1e36;padding-bottom:10px"><div><h1 style="margin:0;font-size:20px">VECTRA ENTERPRISES</h1><small>DRAFT QUOTATION REQUEST / INTERNAL REQUISITION</small></div><div style="text-align:right;font-size:12px">Date: ${safe(new Date().toLocaleDateString("en-IN"))}<br>${rows.length} item(s)</div></div>${buyer || phone || gst ? `<p style="font-size:12px;margin:10px 0">${buyer ? `<b>Requested by:</b> ${safe(buyer)} ` : ""}${phone ? `· <b>Phone:</b> ${safe(phone)} ` : ""}${gst ? `· <b>GSTIN:</b> ${safe(gst)}` : ""}</p>` : ""}${notes ? `<p style="font-size:12px;margin:6px 0"><b>Notes:</b> ${safe(notes)}</p>` : ""}<table style="width:100%;border-collapse:collapse;margin-top:12px;font-size:12.5px"><thead><tr style="background:#f1f5f9"><th style="border:1px solid #cbd5e1;padding:6px;text-align:left">#</th><th style="border:1px solid #cbd5e1;padding:6px;text-align:left">Product</th><th style="border:1px solid #cbd5e1;padding:6px;text-align:left">Size / spec</th><th style="border:1px solid #cbd5e1;padding:6px;text-align:left">Make / brand</th><th style="border:1px solid #cbd5e1;padding:6px;text-align:left">Notes</th><th style="border:1px solid #cbd5e1;padding:6px;text-align:right">Qty</th></tr></thead><tbody>${trs}</tbody></table><p style="margin-top:18px;font-size:11px;color:#566577">Prepared on vectra-enterprises.vercel.app — submit online to receive an official GST quotation.</p></div>`, "Draft-RFQ");
+};
 
 /* attachments */
 const MIME = { pdf: "application/pdf", jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png", webp: "image/webp", xlsx: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", xls: "application/vnd.ms-excel", csv: "text/csv", txt: "text/plain", docx: "application/vnd.openxmlformats-officedocument.wordprocessingml.document", doc: "application/msword" };
@@ -339,13 +515,16 @@ function openProduct(id, push = true) {
   dt.append(el("span", "cat", p.c), el("span", "sku", "VE-" + p.id));
   const cl = el("button", "dclose", "×"); cl.type = "button"; cl.setAttribute("aria-label", "Close"); cl.onclick = closeProduct;
   hd.append(dt, cl); b.appendChild(hd);
-  const wrap = el("div", "pgrid"), left = el("div"), main = el("div", "zoom"), mi = new Image(); mi.src = pImg(p); mi.alt = p.n; mi.onerror = () => { mi.onerror = null; mi.src = PH };
-  main.append(mi, el("span", "zoom-hint", "Click photo to zoom"));
+  const wrap = el("div", "pgrid"), left = el("div"), main = el("div", "zoom"), mi = new Image(); setImg(mi, pImg(p)); mi.alt = p.n;
+  main.append(mi);
+  const zbar = el("div", "zoom-bar"), ztxt = el("span", "", "Original image · Click to zoom"), zopen = el("a", "", "Open full size ↗");
+  zopen.target = "_blank"; zopen.rel = "noopener"; zopen.href = p.imgs[0] || "#"; zopen.hidden = !p.imgs[0];
+  zbar.append(ztxt, zopen);
   main.onclick = () => main.classList.toggle("zoomed"); main.onmousemove = e => { if (!main.classList.contains("zoomed")) return; const r = main.getBoundingClientRect(); mi.style.transformOrigin = ((e.clientX - r.left) / r.width * 100) + "% " + ((e.clientY - r.top) / r.height * 100) + "%" };
-  main.onmouseleave = () => main.classList.remove("zoomed"); left.appendChild(main);
-  if (p.imgs.length > 1) { const th = el("div", "thumbs"); p.imgs.forEach((u, idx) => { const t = new Image(); t.src = u; t.alt = ""; if (idx === 0) t.classList.add("active"); t.onerror = () => { t.onerror = null; t.src = PH }; t.onclick = () => { mi.src = u; main.classList.remove("zoomed"); th.querySelectorAll("img").forEach(x => x.classList.remove("active")); t.classList.add("active") }; th.appendChild(t) }); left.appendChild(th) }
+  main.onmouseleave = () => main.classList.remove("zoomed"); left.append(main, zbar);
+  if (p.imgs.length > 1) { const th = el("div", "thumbs"); p.imgs.forEach((u, idx) => { const t = new Image(); setImg(t, u); t.alt = ""; if (idx === 0) t.classList.add("active"); t.onclick = () => { setImg(mi, u); zopen.href = u; zopen.hidden = false; main.classList.remove("zoomed"); th.querySelectorAll("img").forEach(x => x.classList.remove("active")); t.classList.add("active") }; th.appendChild(t) }); left.appendChild(th) }
   const info = el("div", "pinfo"); info.append(el("h2", "", p.n));
-  const meta = [p.brand && "Brand: " + p.brand, p.model && "Model: " + p.model].filter(Boolean).join(" · "); if (meta) info.appendChild(el("p", "meta", meta));
+  const meta = [p.brandLabel && "Brand: " + p.brandLabel, p.model && "Model: " + p.model].filter(Boolean).join(" · "); if (meta) info.appendChild(el("p", "meta", meta));
   info.appendChild(el("p", "pdesc", p.d || "Available in multiple sizes, ratings and brands. Add it to your quotation list and tell us the size, make and quantity you need — we will quote item by item."));
   if (p.specs.length) { const tb = el("table", "spec"); p.specs.forEach(s => { const r = el("tr"); r.append(el("th", "", s.k), el("td", "", s.v)); tb.appendChild(r) }); info.appendChild(tb) }
   if (p.ds) { const a = el("a", "btn ghost", "Download datasheet"); a.href = p.ds; a.target = "_blank"; a.rel = "noopener"; info.appendChild(a) }
@@ -357,7 +536,7 @@ function openProduct(id, push = true) {
   const row = el("div", "act wrapact"); row.append(qt, ad); const row2 = el("div", "row"); row2.append(wa, cp); fm.append(row, row2); info.appendChild(fm);
   wrap.append(left, info); b.appendChild(wrap);
   const rel = P.filter(x => x.c === p.c && x.id !== p.id).slice(0, 4);
-  if (rel.length) { const s = el("div", "related"); s.appendChild(el("h3", "", "Related products")); const st = el("div", "strip"); rel.forEach(x => { const a = el("a", "scard"); a.href = "/p/" + x.id; const im = new Image(); im.src = pImg(x); im.alt = ""; im.width = 64; im.height = 64; im.onerror = () => { im.onerror = null; im.src = PH }; a.append(im, el("span", "", x.n)); a.onclick = e => { e.preventDefault(); openProduct(x.id) }; st.appendChild(a) }); s.appendChild(st); b.appendChild(s) }
+  if (rel.length) { const s = el("div", "related"); s.appendChild(el("h3", "", "Related products")); const st = el("div", "strip"); rel.forEach(x => { const a = el("a", "scard"); a.href = "/p/" + x.id; const im = new Image(); setImg(im, pImg(x)); im.alt = ""; im.width = 56; im.height = 56; a.append(im, el("span", "", x.n)); a.onclick = e => { e.preventDefault(); openProduct(x.id) }; st.appendChild(a) }); s.appendChild(st); b.appendChild(s) }
   if (!pd.open) pd.showModal(); pd.scrollTop = 0; renderStrips();
 }
 function closeProduct() { if (pd.open) pd.close() }
@@ -376,7 +555,7 @@ $("cmpGo").onclick = () => {
   const L = cmp.map(id => byId.get(id)).filter(Boolean), keys = [...new Set(L.flatMap(p => p.specs.map(s => s.k)))];
   const row = (label, f) => `<tr><th>${safe(label)}</th>${L.map(p => `<td>${f(p)}</td>`).join("")}</tr>`;
   $("cbody").innerHTML = `<div class="dpad"><h2 style="margin-top:0">Compare products</h2><div class="tablewrap"><table class="cmpt"><tbody>` +
-    row("", p => `<img src="${safe(pImg(p))}" alt="" width="110" height="96"><br><b>${safe(p.n)}</b>`) + row("Category", p => safe(p.c)) + row("Brand", p => safe(p.brand || "—")) + row("Model", p => safe(p.model || "—")) +
+    row("", p => `<img src="${safe(pImg(p))}" alt="" width="110" height="96"><br><b>${safe(p.n)}</b>`) + row("Category", p => safe(p.c)) + row("Brand", p => safe(p.brandLabel || "—")) + row("Model", p => safe(p.model || "—")) +
     keys.map(k => row(k, p => safe((p.specs.find(s => s.k === k) || {}).v || "—"))).join("") +
     row("", p => `<button class="btn" data-add="${p.id}" type="button">Add to list</button>`) + `</tbody></table></div>${keys.length ? "" : "<p class='meta'>Detailed specifications will appear here as they are added to the catalogue. Contact us for exact specifications.</p>"}</div>`;
   $("cbody").querySelectorAll("img").forEach(im => { im.onerror = () => { im.onerror = null; im.src = PH } });
