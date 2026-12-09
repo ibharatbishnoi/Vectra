@@ -79,7 +79,7 @@ if ("IntersectionObserver" in window && !window.matchMedia("(prefers-reduced-mot
   const obs = new IntersectionObserver(es => {
     es.forEach(e => { if (e.isIntersecting) { e.target.classList.add("in"); obs.unobserve(e.target); } });
   }, { threshold: 0.08, rootMargin: "0px 0px -24px 0px" });
-  document.querySelectorAll(".how-btn, .ind, .why > div, .faq details").forEach(el => {
+  document.querySelectorAll(".how-btn, .ind, .about-tile, .why > div, .faq details").forEach(el => {
     el.classList.add("reveal"); obs.observe(el);
   });
 }

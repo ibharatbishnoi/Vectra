@@ -93,6 +93,70 @@
 .tpl-chip .tpl-del:hover{color:var(--red)}
 @media(max-width:940px){.kits{grid-template-columns:1fr}}
 
+/* distributor sections: centered hairline headers, brand cards, dark about, KPI banner, quote feature band */
+.sec-center{text-align:center}
+.sec-rule{display:flex;align-items:center;justify-content:center;gap:14px;margin-bottom:8px}
+.sec-rule::before,.sec-rule::after{content:"";height:1px;width:min(80px,14vw);background:var(--line)}
+.sec-rule .kicker{margin:0}
+
+.brandcards{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px;margin-top:16px}
+.bcard{
+  background:var(--card);border:1px solid var(--line);border-radius:var(--r-sm);padding:12px 10px;
+  text-align:center;box-shadow:var(--shadow-sm);transition:transform .15s,border-color .15s,box-shadow .15s;
+}
+.bcard:hover,.bcard[aria-pressed=true]{transform:translateY(-2px);border-color:var(--red);box-shadow:var(--shadow-md)}
+.bcard[aria-pressed=true]{background:var(--red-soft)}
+.bcard strong{display:block;font-size:14px;font-weight:800;color:var(--navy);letter-spacing:.02em}
+.bcard small{display:block;font-size:11.5px;color:var(--muted);margin-top:2px}
+@media(max-width:1024px){.brandcards{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(max-width:640px){.brandcards{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+.about-dark{background:linear-gradient(125deg,var(--navy-deep),var(--navy2));color:#fff}
+.about-dark .heading{color:#fff}
+.about-dark .intro{color:#cbd5e1}
+.about-grid{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:30px;align-items:center}
+.about-mosaic{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.about-tile{
+  background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.14);
+  border-radius:var(--r);padding:16px;display:flex;flex-direction:column;gap:6px;
+}
+.about-tile strong{font-size:15px;color:#fff}
+.about-tile span{font-size:13px;color:#cbd5e1}
+.about-dark .facts{margin-top:18px}
+.about-dark .facts div{background:rgba(255,255,255,.06);border-color:rgba(255,255,255,.14)}
+.about-dark .facts dd{color:#fff}
+.about-dark .facts dt{color:#ff9dad}
+@media(max-width:940px){.about-grid{grid-template-columns:1fr}}
+@media(max-width:480px){.about-mosaic{grid-template-columns:1fr}}
+
+.whyband{
+  position:relative;color:#fff;
+  background:linear-gradient(115deg,rgba(9,21,36,.94),rgba(18,38,62,.9)),url('/assets/vectra-hero-background.webp') center/cover no-repeat;
+}
+.whyband .heading{color:#fff}
+.whyband .kicker{color:#ff9dad}
+.kpi-strip{
+  display:grid;grid-template-columns:repeat(4,minmax(0,1fr));
+  margin-top:22px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.15);border-radius:var(--r);
+}
+.kpi-strip div{padding:22px 16px;text-align:center;border-right:1px solid rgba(255,255,255,.12)}
+.kpi-strip div:last-child{border-right:0}
+.kpi-strip strong{display:block;font-size:clamp(26px,3.6vw,38px);font-weight:800;color:#fff;line-height:1.1}
+.kpi-strip small{display:block;margin-top:4px;font-size:11.5px;font-weight:700;letter-spacing:.1em;color:#cbd5e1;text-transform:uppercase}
+@media(max-width:760px){.kpi-strip{grid-template-columns:repeat(2,1fr)}.kpi-strip div:nth-child(2){border-right:0}.kpi-strip div:nth-child(1),.kpi-strip div:nth-child(2){border-bottom:1px solid rgba(255,255,255,.12)}}
+
+.quoteband{
+  background:linear-gradient(115deg,var(--red),var(--red2));color:#fff;padding:42px 0;
+}
+.qb-grid{display:flex;justify-content:space-between;align-items:center;gap:24px;flex-wrap:wrap}
+.qb-grid h2{margin:4px 0 6px;font-size:clamp(22px,3vw,30px);color:#fff}
+.qb-grid p{margin:0;color:#ffe4e8;max-width:600px;font-size:15px}
+.qb-actions{display:flex;gap:10px;flex-wrap:wrap}
+.qb-actions .btn{background:#fff;color:var(--navy)}
+.qb-actions .btn:hover{background:#f1f5f9}
+.qb-actions .btn.outline{background:transparent;border-color:rgba(255,255,255,.55);color:#fff}
+.qb-actions .btn.outline:hover{background:rgba(255,255,255,.14)}
+
 /* interactive enhancements: step launchers, card steppers, active filters, modal nav, toast CTA, animations */
 .how-btn{
   display:flex;flex-direction:column;text-align:left;background:var(--bg);border:1px solid var(--line);

@@ -19,24 +19,24 @@
 <header class="site"><div class="wrap nav">
 <a class="brand" href="/" aria-label="Vectra Enterprises home"><picture><source srcset="/assets/vectra-logo-sm.webp?v=4" type="image/webp"><img class="brandlogo" src="/assets/vectra-logo.png?v=4" alt="Vectra Enterprises" width="145" height="96" onerror="this.parentNode.hidden=true;this.parentNode.nextElementSibling.hidden=false"></picture><span class="brandtxt" hidden>VECTRA <span>ENTERPRISES</span></span></a>
 <button class="burger" id="burger" aria-expanded="false" aria-controls="nav">Menu</button>
-<nav class="navlinks" id="nav" aria-label="Main"><a href="/#catalog">Catalogue</a><button type="button" class="navbtn" id="openBulk">Upload PO</button><a href="/track">Track enquiry</a><a href="/#industries">Industries</a><a href="/#faq">FAQ</a><a href="/#about">About</a><a href="/#contact">Contact</a>
-<button class="btn cartbtn" id="openCart" type="button">Quotation list <span class="badge" id="badge">0</span></button></nav>
+<nav class="navlinks" id="nav" aria-label="Main"><a href="/#catalog">Products</a><a href="/#brandsec">Brands</a><a href="/#about">About</a><a href="/#industries">Industries</a><a href="/track">Track enquiry</a><a href="/#contact">Contact</a>
+<button class="btn cartbtn" id="openCart" type="button">Enquiry list <span class="badge" id="badge">0</span></button></nav>
 </div></header>
 <main id="home">
 <section class="hero"><div class="wrap hero-grid">
 <div>
-<div class="eyebrow">INDUSTRIAL • ENERGY • MRO · VADODARA</div>
-<h1>Industrial tools, valves &amp; MRO.<br><span>Quoted item by item, with GST.</span></h1>
-<p>Browse 345+ industrial supplies, build a list, or upload your PO.</p>
+<div class="eyebrow">INDUSTRIAL • ENERGY • MRO · VADODARA, GUJARAT</div>
+<h1>Complete Industrial Tools, Valves &amp; MRO Supply.</h1>
+<p>Power tools, industrial valves, welding gear, PPE and workshop consumables for plants, EPC projects and workshops.</p>
 <div class="search-wrap" id="heroSearchWrap">
-<form class="herosearch" id="heroForm" role="search"><input id="heroQ" type="search" placeholder="Search valves, grinders, PPE, VE-12…" aria-label="Search products" autocomplete="off"><button class="btn" type="submit">Search</button></form>
+<form class="herosearch" id="heroForm" role="search"><input id="heroQ" type="search" placeholder="Search tools, valves, PPE, brand or VE-ID…" aria-label="Search products" autocomplete="off"><button class="btn" type="submit">Search</button></form>
 <div class="sug" id="heroSug" hidden role="listbox" aria-label="Matching products"></div>
 </div>
 <div class="hero-tags" aria-label="Popular searches"><span>Popular:</span><button type="button" class="htag" data-q="Ball Valve">Ball Valve</button><button type="button" class="htag" data-q="Angle Grinder">Angle Grinder</button><button type="button" class="htag" data-q="Safety Helmet">Safety Helmet</button><button type="button" class="htag" data-q="Welding">Welding</button><button type="button" class="htag" data-q="Rotary Drill">Rotary Drill</button></div>
-<div class="cta"><a class="btn outline" href="#catalog">Browse catalogue</a><button class="btn outline" type="button" id="openBulk2">Upload PO</button><a class="btn outline" href="https://wa.me/917597577129?text=Hello%20Vectra%20Enterprises%2C%20I%20have%20a%20product%20enquiry." target="_blank" rel="noopener">WhatsApp</a></div>
+<div class="cta"><a class="btn" href="#catalog">Explore products</a><button class="btn outline" type="button" id="openBulk2">Request a quote / PO</button><a class="btn outline" href="https://wa.me/917597577129?text=Hello%20Vectra%20Enterprises%2C%20I%20have%20a%20product%20enquiry." target="_blank" rel="noopener">WhatsApp</a></div>
 </div>
 <aside class="hero-dock" aria-label="Featured supplies & quick tools">
-<div class="dock-head"><span>Featured Supplies</span><a href="#catalog">View all →</a></div>
+<div class="dock-head"><span>Featured Supplies</span><a href="#catalog">Full range →</a></div>
 <div class="hero-spot" id="heroSpot"></div>
 <div class="dock-actions">
 <button type="button" class="dock-pill" id="dockPo">Upload PO <span class="dock-badge">AI</span></button>
@@ -45,23 +45,33 @@
 </div>
 </aside>
 </div></section>
-<div class="trust" id="trust"><div><strong id="nProd">—</strong><small>CATALOGUE PRODUCTS</small></div><div><strong id="nCat">—</strong><small>PRODUCT CATEGORIES</small></div><div><strong>GST</strong><small>QUOTATION SUPPORT</small></div><div><strong>Direct</strong><small>PHONE &amp; WHATSAPP SUPPORT</small></div><div id="tGst" hidden><strong id="tGstV"></strong><small>GSTIN</small></div><div id="tEst" hidden><strong id="tEstV"></strong><small>IN BUSINESS SINCE</small></div></div>
+<div class="trust" id="trust"><div><strong id="nProd">—</strong><small>PRODUCTS IN RANGE</small></div><div><strong id="nCat">—</strong><small>PRODUCT CATEGORIES</small></div><div><strong>Pan-India</strong><small>PROJECT &amp; MRO SUPPLY</small></div><div><strong>Direct</strong><small>PHONE &amp; WHATSAPP SUPPORT</small></div><div id="tGst" hidden><strong id="tGstV"></strong><small>GSTIN</small></div><div id="tEst" hidden><strong id="tEstV"></strong><small>IN BUSINESS SINCE</small></div></div>
 
-<section id="cats" class="tight"><div class="wrap"><div class="kicker">SHOP BY CATEGORY</div><h2 class="heading">What are you looking for?</h2><div class="catcards" id="catCards"></div><div class="cat-foot" id="catFoot" hidden><button type="button" class="btn ghost sm" id="catToggle">Show all categories</button></div></div></section>
-<section id="brandsec" class="tight alt" hidden><div class="wrap"><div class="kicker">BRANDS WE SUPPLY</div><div class="brandrow" id="brandRow"></div></div></section>
-<section id="popsec" class="tight" hidden><div class="wrap"><div class="kicker">FREQUENTLY REQUESTED</div><div class="strip" id="popStrip"></div></div></section>
-<section id="newsec" class="tight" hidden><div class="wrap"><div class="kicker">RECENTLY ADDED</div><div class="strip" id="newStrip"></div></div></section>
+<section id="brandsec" class="tight alt" hidden><div class="wrap"><div class="sec-center"><div class="sec-rule"><span class="kicker">BRANDS WE SUPPLY</span></div><h2 class="heading">Trusted Industrial Makes</h2></div><div class="brandcards" id="brandRow"></div></div></section>
+
+<section id="about" class="about-dark"><div class="wrap about-grid">
+<div>
+<div class="kicker" style="color:#ff9dad">WELCOME TO VECTRA ENTERPRISES</div>
+<h2 class="heading">Industrial Hardware, Tools &amp; Engineering Supply</h2>
+<p class="intro">Based in Makarpura, Vadodara, Vectra Enterprises supplies power tools, hand tools, valves, pipes, welding machines, PPE, lifting gear and industrial consumables across Gujarat and India.</p>
+<dl class="facts" id="facts"><div><dt>Location</dt><dd>Makarpura, Vadodara</dd></div><div><dt>Serving</dt><dd id="factArea">Gujarat &amp; across India</dd></div><div id="factHoursW" hidden><dt>Hours</dt><dd id="factHours"></dd></div><div id="factQtW" hidden><dt>Turnaround</dt><dd id="factQt"></dd></div></dl>
+<div class="row" style="margin-top:18px"><a class="btn" href="#catalog">Browse product range</a><a class="btn outline" href="#contact" style="color:#fff">Contact our team</a></div>
+</div>
+<div class="about-mosaic">
+<div class="about-tile"><strong>Tools &amp; Machinery</strong><span>Power tools, drills, grinders, welding &amp; workshop equipment</span></div>
+<div class="about-tile"><strong>Valves &amp; Piping</strong><span>Ball valves, check valves, strainers, GI fittings &amp; hoses</span></div>
+<div class="about-tile"><strong>Safety &amp; Lifting</strong><span>PPE helmets, shoes, gloves, chain pulley blocks &amp; slings</span></div>
+<div class="about-tile"><strong>MRO Consumables</strong><span>Lubricants, fasteners, bearings, adhesives &amp; electricals</span></div>
+</div>
+</div></section>
+
+<section id="cats"><div class="wrap"><div class="sec-center"><div class="sec-rule"><span class="kicker">PRODUCT PORTFOLIO</span></div><h2 class="heading">Explore by Category</h2></div><div class="catcards" id="catCards"></div><div class="cat-foot" id="catFoot" hidden><button type="button" class="btn ghost sm" id="catToggle">Show all categories</button></div></div></section>
+<section id="popsec" class="tight alt" hidden><div class="wrap"><div class="kicker">FREQUENTLY REQUESTED</div><div class="strip" id="popStrip"></div></div></section>
+<section id="newsec" class="tight alt" hidden><div class="wrap"><div class="kicker">RECENTLY ADDED</div><div class="strip" id="newStrip"></div></div></section>
 <section id="recsec" class="tight" hidden><div class="wrap"><div class="kicker">RECENTLY VIEWED</div><div class="strip" id="recStrip"></div></div></section>
 
-<section id="how" class="tight"><div class="wrap"><div class="kicker">HOW IT WORKS</div>
-<div class="how" style="margin-top:14px">
-<a class="how-btn" href="#catalog"><b>1</b><strong>Pick items or upload PO</strong><span class="how-cue">Browse catalogue →</span></a>
-<button type="button" class="how-btn" id="howStep2"><b>2</b><strong>Send quotation list</strong><span class="how-cue">Open list →</span></button>
-<a class="how-btn" href="/track"><b>3</b><strong>Track &amp; accept GST quote</strong><span class="how-cue">Track enquiry →</span></a>
-</div></div></section>
-
 <section class="catalog" id="catalog"><div class="wrap">
-<div class="chead"><div><div class="kicker">PRODUCT RANGE</div><h2 class="heading">Product Catalogue</h2></div>
+<div class="chead"><div><div class="kicker">PRODUCT CATALOGUE</div><h2 class="heading">Industrial Supply Range</h2></div>
 <input id="search" class="search" type="search" placeholder="Search products, brand or VE-ID…" aria-label="Search products"></div>
 <div id="filters" class="filters" role="group" aria-label="Categories"></div>
 <div class="toolbar"><label id="brandWrap" hidden>Brand <select id="brandSel"></select></label><label>Sort <select id="sortSel"><option value="default">Default</option><option value="az">Name A–Z</option><option value="za">Name Z–A</option><option value="new">Newest first</option></select></label>
@@ -72,7 +82,15 @@
 <div class="meta" id="count" aria-live="polite">Loading catalogue…</div>
 <div id="grid" class="grid"></div><button class="btn ghost more" id="more" hidden>Show more products</button></div></section>
 
-<section id="industries" class="alt"><div class="wrap"><div class="kicker">INDUSTRIES WE SERVE</div><h2 class="heading">Shop by industry</h2>
+<section class="whyband" id="whyBand"><div class="wrap"><div class="sec-center"><div class="kicker">WHY VECTRA ENTERPRISES</div><h2 class="heading">Built for Industrial &amp; Project Procurement</h2></div>
+<div class="kpi-strip">
+<div><strong id="nProd2">345+</strong><small>Catalogue Products</small></div>
+<div><strong id="nCat2">21</strong><small>Product Categories</small></div>
+<div><strong id="nBrand2">12+</strong><small>Supplied Brands</small></div>
+<div><strong>GST &amp; HSN</strong><small>Compliant Billing</small></div>
+</div></div></section>
+
+<section id="industries" class="alt"><div class="wrap"><div class="sec-center"><div class="sec-rule"><span class="kicker">INDUSTRIES WE SERVE</span></div><h2 class="heading">Supplies for Plants, Sites &amp; Workshops</h2></div>
 <div class="inds2" id="indGrid">
 <button type="button" class="ind" data-cat="Valves, Pipes &amp; Fittings"><div class="ind-imgs"></div><strong>Hydrocarbon &amp; Oil Field</strong><span>Valves, pipes &amp; fittings →</span></button>
 <button type="button" class="ind" data-cat="Pumps, Motors &amp; Electrical"><div class="ind-imgs"></div><strong>Solar &amp; Wind Energy</strong><span>Pumps, motors &amp; electrical →</span></button>
@@ -80,20 +98,21 @@
 <button type="button" class="ind" data-cat="Hardware &amp; Workshop"><div class="ind-imgs"></div><strong>Manufacturing &amp; Workshops</strong><span>Tools &amp; workshop MRO →</span></button>
 </div>
 <div id="kitsWrap" hidden>
-<div class="kits-head"><div><div class="kicker">READY-TO-QUOTE MRO KITS</div><h2 class="heading" style="margin-bottom:0">Quick-add starter packs</h2></div></div>
+<div class="kits-head"><div><div class="kicker">READY-TO-ORDER MRO KITS</div><h2 class="heading" style="margin-bottom:0">Quick-add starter packs</h2></div></div>
 <div class="kits" id="kits"></div>
 </div></div></section>
 
-<section id="about" class="tight"><div class="wrap"><div class="kicker">ABOUT VECTRA</div><h2 class="heading">Industrial supply partner in Vadodara</h2>
-<dl class="facts" id="facts"><div><dt>Location</dt><dd>Makarpura, Vadodara</dd></div><div><dt>Serving</dt><dd id="factArea">Gujarat &amp; across India</dd></div><div id="factHoursW" hidden><dt>Hours</dt><dd id="factHours"></dd></div><div id="factQtW" hidden><dt>Turnaround</dt><dd id="factQt"></dd></div></dl>
-<div class="why" style="margin-top:16px"><div><strong>345+ MRO items</strong><p>Tools, valves, welding &amp; PPE.</p></div><div><strong>Item-wise quotes</strong><p>Custom sizes, makes &amp; quantities.</p></div><div><strong>GST &amp; HSN ready</strong><p>CGST/SGST or IGST quotes.</p></div><div><strong>Direct support</strong><p>Phone &amp; WhatsApp assistance.</p></div></div></div></section>
+<section class="quoteband" id="quoteBand"><div class="wrap qb-grid">
+<div><div class="kicker" style="color:#ffd3d9">PROCUREMENT &amp; QUOTATION TOOLS</div><h2>Need an Item-Wise GST Quotation or Bulk PO Reading?</h2><p>Add products to your enquiry list, upload a PDF/Excel purchase order for instant AI matching, or track an existing quote online.</p></div>
+<div class="qb-actions"><button type="button" class="btn" id="howStep2">Open enquiry list</button><button type="button" class="btn outline" id="openBulk">Upload PO (AI)</button><a class="btn outline" href="/track">Track enquiry</a></div>
+</div></section>
 
-<section id="faq" class="alt tight"><div class="wrap"><div class="faq-head"><div><div class="kicker">FAQ</div><h2 class="heading" style="margin-bottom:0">Quick answers</h2></div><button type="button" class="btn ghost sm" id="faqToggle">Expand all</button></div>
+<section id="faq" class="tight"><div class="wrap"><div class="faq-head"><div><div class="kicker">FAQ</div><h2 class="heading" style="margin-bottom:0">Quick answers</h2></div><button type="button" class="btn ghost sm" id="faqToggle">Expand all</button></div>
 <div class="faq">
-<details><summary>How do I get a price?</summary><p>Add items or upload a PO/Excel list and submit — we reply with an item-wise GST quotation.</p></details>
-<details><summary>Can I request specific brands or sizes?</summary><p>Yes. Set size, make and notes on any item, or add custom products.</p></details>
-<details><summary>Do you issue GST quotations?</summary><p>Yes, with HSN codes and CGST/SGST or IGST. Enter your GSTIN in the request form.</p></details>
-<details><summary>How do I track or accept my quote?</summary><p>Visit <a href="/track">Track enquiry</a> with your reference number and mobile number.</p></details>
+<details><summary>How do I request pricing or a quotation?</summary><p>Add items to your enquiry list, call/WhatsApp us, or upload your purchase order for an item-wise GST quotation.</p></details>
+<details><summary>Can I request specific brands or technical sizes?</summary><p>Yes. Specify size, make and notes on any product, or add custom items not listed in the catalogue.</p></details>
+<details><summary>Do you issue GST tax quotations with HSN?</summary><p>Yes, all quotations include HSN codes and CGST/SGST or IGST as applicable.</p></details>
+<details><summary>How do I track or respond to an enquiry?</summary><p>Open <a href="/track">Track enquiry</a> with your reference number and mobile number.</p></details>
 </div></div></section>
 
 <section class="contact" id="contact"><div class="wrap cgrid"><div><div class="kicker" style="color:#ff9dad">GET IN TOUCH</div><h2 class="heading" style="color:#fff">Contact Vectra Enterprises</h2><p class="intro">Share your requirement and our team will get back to you.</p>
@@ -111,7 +130,7 @@
 <div>© <span id="year"></span> Vectra Enterprises. All rights reserved.</div></div></footer>
 <button type="button" class="backtop" id="backTop" aria-label="Back to top">↑ Top</button>
 <a class="floatwa" id="floatWa" href="https://wa.me/917597577129?text=Hello%20Vectra%20Enterprises" target="_blank" rel="noopener" aria-label="Chat with Vectra Enterprises on WhatsApp">WhatsApp</a>
-<div class="mbar" role="navigation" aria-label="Quick actions"><a href="tel:+917597577129">Call</a><a href="https://wa.me/917597577129?text=Hello%20Vectra%20Enterprises" target="_blank" rel="noopener">WhatsApp</a><button class="mobilequote" id="mobileQuote" type="button">Quote list <span class="badge" id="mobileBadge">0</span></button></div>
+<div class="mbar" role="navigation" aria-label="Quick actions"><a href="tel:+917597577129">Call</a><a href="https://wa.me/917597577129?text=Hello%20Vectra%20Enterprises" target="_blank" rel="noopener">WhatsApp</a><button class="mobilequote" id="mobileQuote" type="button">Enquiry list <span class="badge" id="mobileBadge">0</span></button></div>
 
 <div class="cmpbar" id="cmpbar" hidden><span id="cmpTxt"></span><button class="btn" id="cmpGo" type="button">Compare</button><button class="btn ghost" id="cmpClear" type="button">Clear</button></div>
 
@@ -145,7 +164,7 @@
 
 <div class="scrim" id="scrim"></div>
 <aside class="drawer" id="drawer" role="dialog" aria-modal="true" aria-labelledby="dt" aria-hidden="true">
-<div class="dh"><h2 id="dt">Your quotation list <span class="sku" id="dCount">0 items</span></h2><button class="x" id="closeCart" aria-label="Close">×</button></div>
+<div class="dh"><h2 id="dt">Your enquiry list <span class="sku" id="dCount">0 items</span></h2><button class="x" id="closeCart" aria-label="Close">×</button></div>
 <div class="db">
 <div class="dsec">
 <div class="dsec-title"><span>1. Items to quote</span><button type="button" class="linkbtn" id="drawBulk">Upload PO / list</button></div>

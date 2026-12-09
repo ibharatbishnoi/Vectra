@@ -107,6 +107,9 @@ loadCatalogue().then(list => {
   cats = [...new Set(P.map(p => p.c))];
   brands = [...new Set(P.flatMap(p => p.brands))].sort((a, b) => a.localeCompare(b));
   animNum($("nProd"), P.length); animNum($("nCat"), cats.length);
+  if ($("nProd2")) $("nProd2").textContent = P.length + "+";
+  if ($("nCat2")) $("nCat2").textContent = cats.length;
+  if ($("nBrand2")) $("nBrand2").textContent = brands.length + "+";
   readUrl(); chips(); brandUi(); renderSpot(); renderCats(); renderBrands(); renderInds(); renderKits(); renderStrips(); render(); drawCart(); drawTpls();
   const m = location.pathname.match(/^\/p\/(\d+)/); if (m && byId.has(+m[1])) openProduct(+m[1], false);
   loadPopular();
@@ -183,7 +186,13 @@ function renderCats() {
 }
 function renderBrands() {
   $("brandsec").hidden = brands.length < 2; const r = $("brandRow"); r.innerHTML = "";
-  brands.forEach(b => { const x = el("button", "chip", b); x.type = "button"; x.onclick = () => { brand = b; cat = "All"; shown = PAGE; chips(); brandUi(); render(); $("catalog").scrollIntoView() }; r.appendChild(x) });
+  brands.forEach(b => {
+    const cnt = P.filter(p => p.brands.includes(b)).length;
+    const x = el("button", "bcard"); x.type = "button"; x.setAttribute("aria-pressed", String(brand === b));
+    x.append(el("strong", "", b), el("small", "", cnt + (cnt === 1 ? " product" : " products")));
+    x.onclick = () => { brand = brand === b ? "" : b; cat = "All"; shown = PAGE; chips(); brandUi(); render(); renderBrands(); $("catalog").scrollIntoView() };
+    r.appendChild(x);
+  });
 }
 function strip(secId, boxId, list) {
   const sec = $(secId), box = $(boxId); box.innerHTML = ""; sec.hidden = !list.length; if (!list.length) return;
@@ -235,6 +244,10 @@ function chips() {
 function brandUi() {
   $("brandWrap").hidden = !brands.length; const s = $("brandSel"); s.innerHTML = "";
   [["", "All brands"], ...brands.map(b => [b, b])].forEach(([v, l]) => { const o = el("option", "", l); o.value = v; s.appendChild(o) }); s.value = brand;
+  document.querySelectorAll("#brandRow .bcard").forEach(b => {
+    const t = (b.querySelector("strong") || {}).textContent;
+    b.setAttribute("aria-pressed", String(t === brand));
+  });
 }
 function filtered() {
   const words = q.toLowerCase().split(/\s+/).filter(Boolean);
@@ -344,8 +357,8 @@ function card(p) {
   if (p.imgs.length > 1) ph.appendChild(el("span", "img-cnt", `${p.imgs.length} photos`));
   ph.onclick = e => { e.preventDefault(); openProduct(p.id) };
   const b = el("div", "cb"), a = el("div", "act"), st = qtyStepper(1, "Quantity for " + p.n);
-  const ad = el("button", "add", "Add to list"); ad.type = "button";
-  ad.onclick = () => { add(p.id, clampQty(st.input.value)); ad.textContent = "Added ✓"; ad.classList.add("done"); setTimeout(() => { ad.textContent = "Add to list"; ad.classList.remove("done") }, 1200) };
+  const ad = el("button", "add", "+ Enquire"); ad.type = "button";
+  ad.onclick = () => { add(p.id, clampQty(st.input.value)); ad.textContent = "Added ✓"; ad.classList.add("done"); setTimeout(() => { ad.textContent = "+ Enquire"; ad.classList.remove("done") }, 1200) };
   a.append(st.wrap, ad);
   const h = el("h3"), hl = el("a", "", p.n); hl.href = "/p/" + p.id; hl.onclick = e => { e.preventDefault(); openProduct(p.id) }; h.appendChild(hl);
   const cl = el("label", "cmp"), cb = el("input"); cb.type = "checkbox"; cb.checked = cmp.includes(p.id); cb.onchange = () => toggleCmp(p.id, cb); cl.append(cb, " Compare");
@@ -693,7 +706,7 @@ function openProduct(id, push = true) {
   if (p.ds) { const a = el("a", "btn ghost", "Download datasheet"); a.href = p.ds; a.target = "_blank"; a.rel = "noopener"; info.appendChild(a) }
   const d = { size: "", make: "", note: "" }; const fm = el("div", "pform"); fm.appendChild(fields(d));
   const qt = el("input", "qty"); qt.type = "number"; qt.min = 1; qt.max = 9999; qt.value = 1; qt.setAttribute("aria-label", "Quantity");
-  const ad = el("button", "btn", "Add to quotation list"); ad.type = "button"; ad.onclick = () => { add(p.id, clampQty(qt.value), d); ad.textContent = "Added ✓"; setTimeout(() => ad.textContent = "Add to quotation list", 1200) };
+  const ad = el("button", "btn", "Add to enquiry list"); ad.type = "button"; ad.onclick = () => { add(p.id, clampQty(qt.value), d); ad.textContent = "Added ✓"; setTimeout(() => ad.textContent = "Add to enquiry list", 1200) };
   const wa = el("a", "btn wa", "Ask on WhatsApp"); wa.href = `https://wa.me/${WA}?text=` + encodeURIComponent(`Hello Vectra Enterprises, I need a quotation for: ${p.n}\n${location.origin}/p/${p.id}`); wa.target = "_blank"; wa.rel = "noopener";
   const cp = el("button", "btn ghost", "Copy link"); cp.type = "button"; cp.onclick = async () => { try { await navigator.clipboard.writeText(location.origin + "/p/" + p.id); toast("Link copied") } catch { toast("Copy not supported") } };
   const row = el("div", "act wrapact"); row.append(qt, ad); const row2 = el("div", "row"); row2.append(wa, cp); fm.append(row, row2); info.appendChild(fm);
