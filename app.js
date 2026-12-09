@@ -86,7 +86,7 @@ function renderCats() {
     const items = P.filter(p => p.c === c), b = el("button", "catcard"); b.type = "button";
     const im = new Image(); im.src = pImg(items[0]); im.alt = ""; im.loading = "lazy"; im.width = 80; im.height = 80; im.onerror = () => { im.onerror = null; im.src = PH };
     const t = el("span", "", c), n = el("small", "", items.length + " products"); const w = el("div"); w.append(t, n);
-    b.append(im, w); b.onclick = () => { cat = c; shown = PAGE; chips(); render(); $("catalog").scrollIntoView() }; box.appendChild(b);
+    b.append(im, w); b.onclick = () => { cat = c; brand = ""; shown = PAGE; chips(); brandUi(); render(); $("catalog").scrollIntoView() }; box.appendChild(b);
   });
   const foot = $("catFoot"), tog = $("catToggle");
   if (foot && tog) {
@@ -226,7 +226,7 @@ function drawCart() {
     r.append(b1, b2); em.append(p, r); L.appendChild(em); return;
   }
   rows.forEach(({ i, p }) => {
-    const d = el("div", "line"), im = new Image(); im.src = p.imgs[0] || PH; im.alt = "";
+    const d = el("div", "line"), im = new Image(); im.src = p.imgs[0] || PH; im.alt = ""; im.onerror = () => { im.onerror = null; im.src = PH };
     const qw = el("div", "lqty"), q = el("input", "qty"); q.type = "number"; q.min = 1; q.max = 9999; q.value = i.q; q.setAttribute("aria-label", "Quantity for " + p.n);
     const qm = el("button", "qstep", "−"); qm.type = "button"; qm.setAttribute("aria-label", "Decrease quantity");
     const qp = el("button", "qstep", "+"); qp.type = "button"; qp.setAttribute("aria-label", "Increase quantity");
@@ -325,11 +325,14 @@ $("submit").onclick = async () => {
 };
 
 /* ================= product detail ================= */
-const pd = $("pdlg");
+const pd = $("pdlg"); let prevUrl = "";
 function remember(id) { const r = [id, ...load(RKEY, []).filter(x => x !== id)].slice(0, 12); save(RKEY, r) }
 function openProduct(id, push = true) {
   const p = byId.get(id); if (!p) return; cur = p; remember(id);
-  if (push && location.pathname !== "/p/" + id) history.pushState({ p: id }, "", "/p/" + id);
+  if (push && location.pathname !== "/p/" + id) {
+    if (!location.pathname.startsWith("/p/")) prevUrl = location.pathname + location.search + location.hash;
+    history.pushState({ p: id }, "", "/p/" + id);
+  }
   document.title = p.n + " | Vectra Enterprises";
   const b = $("pbody"); b.innerHTML = "";
   const hd = el("div", "dlg-head"), dt = el("div", "dlg-title");
@@ -354,11 +357,11 @@ function openProduct(id, push = true) {
   const row = el("div", "act wrapact"); row.append(qt, ad); const row2 = el("div", "row"); row2.append(wa, cp); fm.append(row, row2); info.appendChild(fm);
   wrap.append(left, info); b.appendChild(wrap);
   const rel = P.filter(x => x.c === p.c && x.id !== p.id).slice(0, 4);
-  if (rel.length) { const s = el("div", "related"); s.appendChild(el("h3", "", "Related products")); const st = el("div", "strip"); rel.forEach(x => { const a = el("a", "scard"); a.href = "/p/" + x.id; const im = new Image(); im.src = pImg(x); im.alt = ""; im.width = 64; im.height = 64; a.append(im, el("span", "", x.n)); a.onclick = e => { e.preventDefault(); openProduct(x.id) }; st.appendChild(a) }); s.appendChild(st); b.appendChild(s) }
+  if (rel.length) { const s = el("div", "related"); s.appendChild(el("h3", "", "Related products")); const st = el("div", "strip"); rel.forEach(x => { const a = el("a", "scard"); a.href = "/p/" + x.id; const im = new Image(); im.src = pImg(x); im.alt = ""; im.width = 64; im.height = 64; im.onerror = () => { im.onerror = null; im.src = PH }; a.append(im, el("span", "", x.n)); a.onclick = e => { e.preventDefault(); openProduct(x.id) }; st.appendChild(a) }); s.appendChild(st); b.appendChild(s) }
   if (!pd.open) pd.showModal(); pd.scrollTop = 0; renderStrips();
 }
 function closeProduct() { if (pd.open) pd.close() }
-pd.addEventListener("close", () => { document.title = "Vectra Enterprises | Industrial Tools, Valves, Welding & MRO Supplier in Vadodara"; if (location.pathname.startsWith("/p/")) { history.pushState(null, "", "/"); readUrl(); chips(); render() } });
+pd.addEventListener("close", () => { document.title = "Vectra Enterprises | Industrial Tools, Valves, Welding & MRO Supplier in Vadodara"; if (location.pathname.startsWith("/p/")) { history.pushState(null, "", prevUrl || "/"); readUrl(); chips(); brandUi(); render() } });
 window.addEventListener("popstate", () => { const m = location.pathname.match(/^\/p\/(\d+)/); if (m) openProduct(+m[1], false); else if (pd.open) pd.close() });
 document.querySelectorAll("dialog [data-close]").forEach(b => b.onclick = () => b.closest("dialog").close());
 document.querySelectorAll("dialog").forEach(d => d.addEventListener("click", e => { if (e.target === d) d.close() }));
@@ -376,6 +379,7 @@ $("cmpGo").onclick = () => {
     row("", p => `<img src="${safe(pImg(p))}" alt="" width="110" height="96"><br><b>${safe(p.n)}</b>`) + row("Category", p => safe(p.c)) + row("Brand", p => safe(p.brand || "—")) + row("Model", p => safe(p.model || "—")) +
     keys.map(k => row(k, p => safe((p.specs.find(s => s.k === k) || {}).v || "—"))).join("") +
     row("", p => `<button class="btn" data-add="${p.id}" type="button">Add to list</button>`) + `</tbody></table></div>${keys.length ? "" : "<p class='meta'>Detailed specifications will appear here as they are added to the catalogue. Contact us for exact specifications.</p>"}</div>`;
+  $("cbody").querySelectorAll("img").forEach(im => { im.onerror = () => { im.onerror = null; im.src = PH } });
   $("cbody").querySelectorAll("[data-add]").forEach(b => b.onclick = () => { add(+b.dataset.add, 1); b.textContent = "Added ✓" });
   $("cdlg").showModal();
 };
@@ -453,8 +457,16 @@ $("bback").onclick = () => { $("bstep1").hidden = false; $("bstep2").hidden = tr
 $("badd").onclick = () => {
   let n = 0;
   brows.forEach(r => {
-    if (cart.length >= MAXCART) return;
-    if (r.pick !== "custom") cart.push({ id: +r.pick, q: r.qty, size: r.size, make: r.make, note: r.note }); else cart.push({ custom: true, name: r.name, q: r.qty, size: r.size, make: r.make, note: r.note }); n++;
+    const nd = { size: (r.size || "").trim(), make: (r.make || "").trim(), note: (r.note || "").trim() };
+    if (r.pick !== "custom") {
+      const id = +r.pick, ex = cart.find(i => !i.custom && i.id === id && keyOf(i) === keyOf(nd));
+      if (ex) { ex.q = Math.min(9999, ex.q + r.qty); n++; return }
+      if (cart.length < MAXCART) { cart.push({ id, q: r.qty, ...nd }); n++ }
+    } else {
+      const ex = cart.find(i => i.custom && i.name.toLowerCase() === r.name.toLowerCase() && keyOf(i) === keyOf(nd));
+      if (ex) { ex.q = Math.min(9999, ex.q + r.qty); n++; return }
+      if (cart.length < MAXCART) { cart.push({ custom: true, name: r.name, q: r.qty, ...nd }); n++ }
+    }
   });
   persist(); bd.close(); toast(n + " items added to your list"); openDrawer();
 };

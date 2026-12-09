@@ -56,6 +56,6 @@ function draw() {
 $("tf").onsubmit = e => { e.preventDefault(); lookup($("ref").value.trim(), $("ph").value.trim()) };
 const rec = load(), u = new URLSearchParams(location.search);
 if (rec.length) { $("recent").innerHTML = "<small class='meta'>Your recent enquiries:</small><br>" + rec.map((x, i) => `<button type="button" class="btn ghost" data-i="${i}">${safe(x.ref)} · ${safe(x.name || "")}</button>`).join(""); $("recent").querySelectorAll("[data-i]").forEach(b => b.onclick = () => { const x = rec[b.dataset.i]; $("ref").value = x.ref; $("ph").value = ""; $("ph").focus(); msg("Enter the mobile number used for this enquiry to continue.") }) }
-const r0 = (u.get("ref") || "").toUpperCase(); if (r0) { $("ref").value = r0; const m = rec.find(x => x.ref === r0); $("ph").focus() }
+const r0 = (u.get("ref") || "").toUpperCase(); if (r0) { $("ref").value = r0; $("ph").focus() }
 else if (rec.length === 1) { $("ref").value = rec[0].ref; $("ph").focus() }
 })();

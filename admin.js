@@ -19,7 +19,7 @@ const num = n => Number(n || 0).toLocaleString("en-IN");
 const optList = (arr, sel) => arr.map(([v, l]) => `<option value="${safe(v)}" ${String(v) === String(sel) ? "selected" : ""}>${safe(l)}</option>`).join("");
 const pill = s => `<span class="pill ${safe(s)}">${safe(String(s).replace("_", " "))}</span>`;
 function csvDownload(name, rows) {
-  const t = rows.map(r => r.map(c => { const s = String(c ?? ""); return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s }).join(",")).join("\n");
+  const t = rows.map(r => r.map(c => { let s = String(c ?? ""); if (/^[=+\-@\t\r]/.test(s)) s = "'" + s; return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s }).join(",")).join("\n");
   const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob(["\ufeff" + t], { type: "text/csv" })); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 3000);
 }
 function dlg(html) { $("dlgbody").innerHTML = html; if (!$("dlg").open) $("dlg").showModal(); return $("dlgbody") }
@@ -307,7 +307,7 @@ function viewCustomers(v) {
   $("cx").onclick = () => csvDownload("customers.csv", [["Name", "Phone", "Email", "GSTIN", "Address", "Enquiries", "Quoted value", "Won value"], ...(apply.rows || []).map(c => { const s = custStats(c); return [c.name, c.phone, c.email, c.gstin, c.address, s.rs.length, s.quoted, s.won] })]);
 }
 function editCustomer(key) {
-  const c = S.customers.find(x => x.phone_key === key), st = custStats(c);
+  const c = S.customers.find(x => x.phone_key === key); if (!c) return; const st = custStats(c);
   const b = dlg(`<h2 style="margin-top:0">${safe(c.name)}</h2><div class="grid2"><label class="f">Name / company<input id="cn" value="${safe(c.name)}" maxlength="180"></label><label class="f">Phone<input value="${safe(c.phone)}" readonly></label>
   <label class="f">Email<input id="ce" value="${safe(c.email || "")}" maxlength="160"></label><label class="f">GSTIN<input id="cg" value="${safe(c.gstin || "")}" maxlength="15" style="text-transform:uppercase"></label>
   <label class="f full">Address (used as “Bill to” on quotations)<textarea id="ca" rows="3" maxlength="400">${safe(c.address || "")}</textarea></label><label class="f full">Internal notes<textarea id="cnote" rows="2" maxlength="1000">${safe(c.notes || "")}</textarea></label></div>
@@ -385,7 +385,7 @@ function editProduct(p) {
   const drawDs = () => { $("dsb").innerHTML = st.ds ? `<a href="${safe(st.ds)}" target="_blank" rel="noopener">View current datasheet</a> <button class="x" id="dsr" aria-label="Remove">×</button>` : ""; const r = $("dsr"); if (r) r.onclick = () => { st.ds = ""; drawDs() } };
   drawSp(); drawIm(); drawDs(); $("spa").onclick = () => { st.specs.push({ k: "", v: "" }); drawSp() };
   $("pf").onchange = async e => { msg("pm2", "Uploading…"); try { for (const f of e.target.files) st.imgs.push(await uploadPublic(f, "p")); msg("pm2", ""); drawIm() } catch (er) { msg("pm2", "Upload failed: " + er.message, 1) } e.target.value = "" };
-  $("dsf").onchange = async e => { const f = e.target.files[0]; if (!f) return; msg("pm2", "Uploading…"); try { st.ds = await uploadPublic(f, "datasheets"); msg("pm2", ""); drawDs() } catch (er) { msg("pm2", "Upload failed: " + er.message, 1) } };
+  $("dsf").onchange = async e => { const f = e.target.files[0]; if (!f) return; msg("pm2", "Uploading…"); try { st.ds = await uploadPublic(f, "datasheets"); msg("pm2", ""); drawDs() } catch (er) { msg("pm2", "Upload failed: " + er.message, 1) } e.target.value = "" };
   $("psv").onclick = async () => {
     const name = $("pn").value.trim(), category = $("pcat").value.trim(); if (!name || !category) return msg("pm2", "Name and category are required.", 1);
     const row = { name, category, brand: $("pb").value.trim() || null, model: $("pm").value.trim() || null, description: $("pd").value.trim() || null, hsn: $("ph").value.replace(/\D/g, "") || null, gst_rate: +$("pg").value, active: $("pact").checked,
@@ -494,13 +494,13 @@ function viewSettings(v) {
   const c = S.company, f = (id, l, val, ex = "") => `<label class="f ${ex}">${l}<input id="${id}" value="${safe(val || "")}" maxlength="200"></label>`;
   v.innerHTML = `<div class="box"><h2 style="margin-top:0">Company &amp; quotation settings</h2><p class="hint">These appear on every quotation PDF and the customer tracking page.</p><div class="grid2">
   ${f("sn", "Company name", c.name)}${f("st", "Tagline", c.tagline)}${f("sa", "Address", c.address, "full")}${f("sp", "Phone", c.phone)}${f("se", "Email", c.email)}${f("sg", "GSTIN", c.gstin)}${f("ss", "State code (e.g. 24 = Gujarat)", c.state_code)}${f("sv", "Default validity (days)", c.validity_days)}${f("ssig", "Signatory text", c.signatory)}
-  <div class="f full"><span>Logo</span><div class="row">${c.logo ? `<img id="lp" src="${safe(c.logo)}" alt="" style="max-height:50px">` : ""}<input type="file" id="lf" accept="image/*"><button class="btn ghost" id="lr" type="button">Remove logo</button></div></div>
+  <div class="f full"><span>Logo</span><div class="row" id="lwrap">${c.logo ? `<img id="lp" src="${safe(c.logo)}" alt="" style="max-height:50px">` : ""}<input type="file" id="lf" accept="image/*"><button class="btn ghost" id="lr" type="button">Remove logo</button></div></div>
   <label class="f full">Bank details (shown on quotations)<textarea id="sb" rows="3" maxlength="500" placeholder="Bank name, A/c no., IFSC, branch">${safe(c.bank || "")}</textarea></label>
   <label class="f full">Default terms &amp; conditions<textarea id="sterm" rows="3" maxlength="2000">${safe(c.terms || "")}</textarea></label>
   ${f("spt", "Default payment terms", c.payment_terms)}${f("sdt", "Default delivery terms", c.delivery_terms)}</div>
   <p><button class="btn" id="ssv">Save settings</button> <span class="msg" id="sm"></span></p></div>`;
   let logo = c.logo || "";
-  $("lf").onchange = async e => { const f0 = e.target.files[0]; if (!f0) return; msg("sm", "Uploading logo…"); try { logo = await uploadPublic(f0, "branding", 500, "image/png"); msg("sm", "Logo uploaded — click Save settings."); const im = $("lp"); if (im) im.src = logo } catch (er) { msg("sm", "Upload failed: " + er.message, 1) } };
+  $("lf").onchange = async e => { const f0 = e.target.files[0]; if (!f0) return; msg("sm", "Uploading logo…"); try { logo = await uploadPublic(f0, "branding", 500, "image/png"); msg("sm", "Logo uploaded — click Save settings."); let im = $("lp"); if (!im) { im = document.createElement("img"); im.id = "lp"; im.alt = ""; im.style.maxHeight = "50px"; $("lwrap").prepend(im) } im.src = logo } catch (er) { msg("sm", "Upload failed: " + er.message, 1) } e.target.value = "" };
   $("lr").onclick = () => { logo = ""; const im = $("lp"); if (im) im.remove(); msg("sm", "Logo removed — click Save settings.") };
   $("ssv").onclick = async () => {
     const val = { name: $("sn").value.trim(), tagline: $("st").value.trim(), address: $("sa").value.trim(), phone: $("sp").value.trim(), email: $("se").value.trim(), gstin: $("sg").value.trim().toUpperCase(), state_code: $("ss").value.trim(), validity_days: +$("sv").value || 15, signatory: $("ssig").value.trim(), logo, bank: $("sb").value.trim(), terms: $("sterm").value.trim(), payment_terms: $("spt").value.trim(), delivery_terms: $("sdt").value.trim() };

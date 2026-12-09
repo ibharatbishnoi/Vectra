@@ -93,7 +93,7 @@ window.Vectra = (() => {
 <div style="display:flex;justify-content:space-between;gap:20px;border-bottom:3px solid #a51d32;padding-bottom:12px">
   <div style="display:flex;gap:12px;align-items:center">${co.logo ? `<img src="${safe(co.logo)}" alt="" style="max-height:62px;max-width:130px;object-fit:contain">` : ""}<div>
   <h1 style="margin:0;font-size:22px">${safe(co.name)}</h1><b style="font-size:11px;letter-spacing:.1em">${safe(co.tagline)}</b>
-  <div style="margin-top:5px;font-size:12px">${safe(co.address)}<br>${safe(co.phone)} · ${safe(co.email)}<br>GSTIN: ${safe(co.gstin)}</div></div></div>
+  <div style="margin-top:5px;font-size:12px">${safe(co.address)}<br>${safe(co.phone)} · ${safe(co.email)}${co.gstin ? `<br>GSTIN: ${safe(co.gstin)}` : ""}</div></div></div>
   <div style="text-align:right"><h2 style="margin:0;font-size:20px">QUOTATION</h2><b>${safe(q.quote_number || "DRAFT")}</b>
   <div style="margin-top:6px;font-size:12px">Date: ${safe(fdate(q.quote_date))}<br>Valid until: ${safe(fdate(q.valid_until))}${q.place_of_supply ? `<br>Place of supply: ${safe(q.place_of_supply)}` : ""}</div></div></div>
 <div style="display:flex;gap:24px;margin-top:12px;font-size:12px"><div style="flex:1"><b>Bill to</b><br>${safe(q.bill_to || cust.customer_name || cust.name).replace(/\n/g, "<br>")}<br>${safe(cust.customer_phone || cust.phone || "")}${cust.customer_gstin || cust.gstin ? `<br>GSTIN: ${safe(cust.customer_gstin || cust.gstin)}` : ""}</div>
