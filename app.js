@@ -83,7 +83,7 @@ function renderCats() {
     const items = P.filter(p => p.c === c), b = el("button", "catcard"); b.type = "button";
     const im = new Image(); im.src = pImg(items[0]); im.alt = ""; im.loading = "lazy"; im.width = 80; im.height = 80; im.onerror = () => { im.onerror = null; im.src = PH };
     const t = el("span", "", c), n = el("small", "", items.length + " products"); const w = el("div"); w.append(t, n);
-    b.append(im, w); b.onclick = () => { cat = c; shown = PAGE; chips(); render(); $("catalog").scrollIntoView() }; box.appendChild(b);
+    b.append(im, w); b.onclick = () => { cat = c; brand = ""; shown = PAGE; chips(); brandUi(); render(); $("catalog").scrollIntoView() }; box.appendChild(b);
   });
 }
 function renderBrands() {
@@ -108,7 +108,7 @@ async function loadPopular() {
 }
 
 /* ================= filters, URL state, grid ================= */
-function readUrl() { const u = new URLSearchParams(location.search); if (location.pathname.startsWith("/p/")) return; q = (u.get("q") || "").trim(); const c = u.get("c"); if (c && cats.includes(c)) cat = c; brand = u.get("b") || ""; sort = u.get("s") || "default"; $("search").value = q; $("sortSel").value = sort }
+function readUrl() { const u = new URLSearchParams(location.search); if (location.pathname.startsWith("/p/")) return; q = (u.get("q") || "").trim(); const c = u.get("c"); if (c && cats.includes(c)) cat = c; brand = u.get("b") || ""; sort = u.get("s") || "default"; $("search").value = q; if ($("heroQ")) $("heroQ").value = q; $("sortSel").value = sort }
 function syncUrl() {
   if (location.pathname.startsWith("/p/")) return; const u = new URLSearchParams();
   if (q) u.set("q", q); if (cat !== "All") u.set("c", cat); if (brand) u.set("b", brand); if (sort !== "default") u.set("s", sort);
@@ -124,14 +124,18 @@ function brandUi() {
 }
 function filtered() {
   const words = q.toLowerCase().split(/\s+/).filter(Boolean);
-  let r = P.filter(p => (cat === "All" || p.c === cat) && (!brand || p.brand === brand) && words.every(w => p.hay.includes(w)));
+  let r = P.filter(p => (cat === "All" || p.c === cat) && (!brand || p.brand === brand) && words.every(w => {
+    if (p.hay.includes(w)) return true;
+    const wt = tok(w);
+    return wt.length > 0 && wt.every(t => p.tokens.has(t));
+  }));
   if (words.length) { const sc = p => words.reduce((s, w) => s + (p.n.toLowerCase().includes(w) ? 2 : 0) + (p.n.toLowerCase().startsWith(w) ? 1 : 0), 0); r = r.map((p, i) => [p, sc(p), i]).sort((a, b) => b[1] - a[1] || a[2] - b[2]).map(x => x[0]) }
   if (sort === "az") r = [...r].sort((a, b) => a.n.localeCompare(b.n)); else if (sort === "za") r = [...r].sort((a, b) => b.n.localeCompare(a.n)); else if (sort === "new") r = [...r].sort((a, b) => b.t - a.t || b.id - a.id);
   return r;
 }
 function render() {
   syncUrl(); const r = filtered();
-  $("resetF").hidden = !(q || brand || cat !== "All");
+  $("resetF").hidden = !(q || brand || cat !== "All" || sort !== "default");
   $("count").textContent = r.length ? `Showing ${Math.min(shown, r.length)} of ${r.length} products` : "";
   const g = $("grid"); g.innerHTML = "";
   if (!r.length) {
@@ -153,12 +157,12 @@ function card(p) {
   const cl = el("label", "cmp"), cb = el("input"); cb.type = "checkbox"; cb.checked = cmp.includes(p.id); cb.onchange = () => toggleCmp(p.id, cb); cl.append(cb, " Compare");
   b.append(el("div", "cat", p.c), h, p.brand ? el("div", "brandtag", p.brand) : document.createDocumentFragment(), a, cl); c.append(ph, b); return c;
 }
-let t; $("search").addEventListener("input", e => { clearTimeout(t); t = setTimeout(() => { q = e.target.value.trim(); shown = PAGE; render() }, 150) });
+let t; $("search").addEventListener("input", e => { clearTimeout(t); t = setTimeout(() => { q = e.target.value.trim(); if ($("heroQ")) $("heroQ").value = q; shown = PAGE; render() }, 150) });
 $("heroForm").onsubmit = e => { e.preventDefault(); q = $("heroQ").value.trim(); cat = "All"; brand = ""; $("search").value = q; shown = PAGE; chips(); brandUi(); render(); $("catalog").scrollIntoView() };
 $("more").onclick = () => { shown += PAGE; render() };
 $("sortSel").onchange = e => { sort = e.target.value; render() };
 $("brandSel").onchange = e => { brand = e.target.value; shown = PAGE; render() };
-$("resetF").onclick = () => { q = ""; brand = ""; cat = "All"; $("search").value = ""; $("heroQ").value = ""; $("brandSel").value = ""; shown = PAGE; chips(); render() };
+$("resetF").onclick = () => { q = ""; brand = ""; cat = "All"; sort = "default"; $("search").value = ""; if ($("heroQ")) $("heroQ").value = ""; $("brandSel").value = ""; $("sortSel").value = "default"; shown = PAGE; chips(); render() };
 
 /* ================= quotation list ================= */
 const FIELDS = [["size", "Size / specification", "e.g. 4 inch, 1.5 HP, 25 mm"], ["make", "Make / brand", "e.g. Bosch, Kirloskar"], ["note", "Other info", "Any extra detail"]];
@@ -187,9 +191,9 @@ function drawCart() {
   const rows = cart.map(i => ({ i, p: i.custom ? { n: i.name, c: "Custom item", imgs: [] } : byId.get(i.id) })).filter(r => r.p);
   if (!rows.length) { L.appendChild(el("p", "meta", "Your list is empty. Add products from the catalogue.")); return }
   rows.forEach(({ i, p }) => {
-    const d = el("div", "line"), im = new Image(); im.src = p.imgs[0] || PH; im.alt = "";
+    const d = el("div", "line"), im = new Image(); im.src = p.imgs[0] || PH; im.alt = ""; im.onerror = () => { im.onerror = null; im.src = PH };
     const q = el("input", "qty"); q.type = "number"; q.min = 1; q.max = 9999; q.value = i.q; q.setAttribute("aria-label", "Quantity for " + p.n);
-    q.onchange = () => { i.q = clampQty(q.value); save(KEY, cart) };
+    q.onchange = () => { i.q = clampQty(q.value); q.value = i.q; save(KEY, cart) };
     const x = el("button", "x", "×"); x.type = "button"; x.setAttribute("aria-label", "Remove " + p.n); x.onclick = () => { cart = cart.filter(c => c !== i); persist() };
     d.append(im, el("span", "", i.custom ? p.n + " (custom)" : p.n), q, x);
     const dt = el("details", "moredet"); dt.open = !!(i.size || i.make || i.note); dt.append(el("summary", "", "Size / make / notes (optional)"), fields(i, () => save(KEY, cart)));
@@ -269,8 +273,16 @@ $("submit").onclick = async () => {
       if (up.error) throw up.error; attachments.push({ path, name: f.name.slice(0, 80), size: f.size, type: mimeOf(f) || f.type });
     }
   } catch (err) { btn.disabled = false; btn.textContent = "Submit request"; console.error(err); return msg("Could not upload your files. Remove them or try again — or send without attachments.", 1) }
-  const { error } = await db.from("quotation_requests").insert({ id, customer_name: name, customer_phone: phone, customer_email: email || null, customer_gstin: gst || null, customer_notes: notes || null, items, attachments, status: "pending" });
-  btn.disabled = false; btn.textContent = "Submit request";
+
+  let error = null;
+  try {
+    const res = await db.from("quotation_requests").insert({ id, customer_name: name, customer_phone: phone, customer_email: email || null, customer_gstin: gst || null, customer_notes: notes || null, items, attachments, status: "pending" });
+    error = res.error;
+  } catch (err) {
+    error = err;
+  } finally {
+    btn.disabled = false; btn.textContent = "Submit request";
+  }
   if (error) { msg("Could not submit online. Please try again, or send it on WhatsApp.", 1); console.error(error); return }
   localStorage.setItem("vectra_last", Date.now());
   window.vtrack && window.vtrack("quote_submit", { items: items.length, attachments: attachments.length });
@@ -306,7 +318,7 @@ function openProduct(id, push = true) {
   const row = el("div", "act wrapact"); row.append(qt, ad); const row2 = el("div", "row"); row2.append(wa, cp); fm.append(row, row2); info.appendChild(fm);
   wrap.append(left, info); b.appendChild(wrap);
   const rel = P.filter(x => x.c === p.c && x.id !== p.id).slice(0, 4);
-  if (rel.length) { const s = el("div", "related"); s.appendChild(el("h3", "", "Related products")); const st = el("div", "strip"); rel.forEach(x => { const a = el("a", "scard"); a.href = "/p/" + x.id; const im = new Image(); im.src = pImg(x); im.alt = ""; im.width = 64; im.height = 64; a.append(im, el("span", "", x.n)); a.onclick = e => { e.preventDefault(); openProduct(x.id) }; st.appendChild(a) }); s.appendChild(st); b.appendChild(s) }
+  if (rel.length) { const s = el("div", "related"); s.appendChild(el("h3", "", "Related products")); const st = el("div", "strip"); rel.forEach(x => { const a = el("a", "scard"); a.href = "/p/" + x.id; const im = new Image(); im.src = pImg(x); im.alt = ""; im.width = 64; im.height = 64; im.onerror = () => { im.onerror = null; im.src = PH }; a.append(im, el("span", "", x.n)); a.onclick = e => { e.preventDefault(); openProduct(x.id) }; st.appendChild(a) }); s.appendChild(st); b.appendChild(s) }
   if (!pd.open) pd.showModal(); pd.scrollTop = 0; renderStrips();
 }
 function closeProduct() { if (pd.open) pd.close() }
@@ -334,8 +346,8 @@ $("cmpGo").onclick = () => {
 
 /* ================= bulk enquiry (Excel / CSV / paste) ================= */
 const bd = $("bdlg"); let brows = [], poNote = "";
-function openBulk() { $("bstep1").hidden = false; $("bstep2").hidden = true; $("bmsg").textContent = ""; bd.showModal() }
-["openBulk", "openBulk2", "openBulk3"].forEach(id => $(id).onclick = openBulk);
+function openBulk() { poNote = ""; $("bstep1").hidden = false; $("bstep2").hidden = true; $("bmsg").textContent = ""; bd.showModal() }
+["openBulk", "openBulk2", "openBulk3"].forEach(id => { if ($(id)) $(id).onclick = openBulk });
 $("btpl").onclick = () => {
   const csv = "Product name,Quantity,Size / specification,Make / brand,Notes\nBall valve,10,2 inch,,\nAngle grinder,5,4 inch,Bosch,\n";
   const a = el("a"); a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" })); a.download = "vectra-bulk-enquiry-template.csv"; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
@@ -385,6 +397,7 @@ $("bparse").onclick = async () => {
     const f = $("bfile").files[0], pasted = $("bpaste").value.trim();
     const rows = f ? await readFile(f) : pasted ? parsePaste(pasted) : null; if (!rows) { m.className = "msg err"; return m.textContent = "Choose a file or paste your list first." }
     const list = interpret(rows); if (!list.length) { m.className = "msg err"; return m.textContent = "No items found. Put the product name in the first column and quantity in the second." }
+    poNote = "";
     brows = list.map(x => { const c = candidates(x.name), auto = c.length && c[0][1] >= 0.5; return { ...x, cands: c, pick: auto ? String(c[0][0].id) : "custom" } });
     drawBulk(); $("bstep1").hidden = true; $("bstep2").hidden = false; m.textContent = "";
   } catch (e) { m.className = "msg err"; m.textContent = e.message || "Could not read that file." }
@@ -404,10 +417,17 @@ function drawBulk() {
 $("bback").onclick = () => { $("bstep1").hidden = false; $("bstep2").hidden = true };
 $("badd").onclick = () => {
   let n = 0;
-  brows.forEach(r => {
-    if (cart.length >= MAXCART) return;
-    if (r.pick !== "custom") cart.push({ id: +r.pick, q: r.qty, size: r.size, make: r.make, note: r.note }); else cart.push({ custom: true, name: r.name, q: r.qty, size: r.size, make: r.make, note: r.note }); n++;
-  });
+  for (const r of brows) {
+    if (cart.length >= MAXCART) { toast("List limit reached (" + MAXCART + " items)"); break; }
+    const nd = { size: (r.size || "").trim(), make: (r.make || "").trim(), note: (r.note || "").trim() };
+    if (r.pick !== "custom") {
+      const x = cart.find(i => i.id === +r.pick && keyOf(i) === keyOf(nd));
+      x ? x.q = Math.min(9999, x.q + r.qty) : cart.push({ id: +r.pick, q: r.qty, ...nd });
+    } else {
+      cart.push({ custom: true, name: r.name, q: r.qty, ...nd });
+    }
+    n++;
+  }
   persist(); bd.close(); toast(n + " items added to your list"); openDrawer();
 };
 
@@ -442,6 +462,7 @@ window.VectraBulk = {
 /* ================= staff portal (opens same-origin /admin in a modal) ================= */
 (() => {
   const open = $("openAdmin"), close = $("closeAdmin"), modal = $("adminModal"), scrim = $("adminScrim"), frame = $("adminFrame");
+  if (!open || !close || !modal || !scrim || !frame) return;
   const show = () => { modal.hidden = false; scrim.hidden = false; document.body.classList.add("admin-open"); if (frame.src === "about:blank") frame.src = "/admin?embedded=1"; close.focus() };
   const hide = () => { modal.hidden = true; scrim.hidden = true; document.body.classList.remove("admin-open"); open.focus() };
   open.onclick = show; close.onclick = hide; scrim.onclick = hide;
