@@ -334,18 +334,24 @@ async function uploadPublic(file, folder, max = 1000, type = "image/webp") {
 }
 function viewProducts(v) {
   const cats = [...new Set(S.products.map(p => p.category))].sort(), own = isOwner();
+  let shown = 150;
   v.innerHTML = `<div class="box"><div class="row"><input id="ps" type="search" placeholder="Search products" style="flex:1;min-width:180px" value="${safe(PQ.q)}"><select id="pc"><option value="">All categories</option>${optList(cats.map(c => [c, c]), PQ.c)}</select>
   ${own ? '<button class="btn" id="pa">+ Add product</button><button class="btn" id="pbulk">⬆ Bulk add (photos / Excel)</button><button class="btn ghost" id="pcr">Rename category</button>' : ""}<button class="btn ghost" id="pbk" title="Download a backup you can commit to GitHub">⬇ Backup (products.json)</button><button class="btn ghost" id="pcsv">⬇ CSV</button></div>
   ${!S.products.length ? `<div class="banner" style="margin-top:12px"><b>Your catalogue is still loaded from products.json.</b> ${own ? 'Click <button class="btn" id="imp">Import products.json into the database</button> once to manage products, photos, specifications and categories here — no code or GitHub upload needed afterwards.' : "Ask the owner to import it."}</div>` : ""}
-  <p class="meta" id="pcnt"></p><div class="scroll"><table class="l"><thead><tr><th></th><th>Product</th><th>Category</th><th>Brand</th><th>HSN</th><th>GST</th><th>Status</th><th></th></tr></thead><tbody id="pl"></tbody></table></div></div>`;
-  const apply = () => {
+  <p class="meta" id="pcnt"></p><div class="scroll"><table class="l"><thead><tr><th></th><th>Product</th><th>Category</th><th>Brand</th><th>HSN</th><th>GST</th><th>Status</th><th></th></tr></thead><tbody id="pl"></tbody></table></div>
+  <p style="text-align:center;margin-top:12px"><button class="btn ghost" id="pmore" hidden>Show more products</button></p></div>`;
+  const apply = (reset = false) => {
+    if (reset) shown = 150;
     PQ.q = $("ps").value; PQ.c = $("pc").value; const w = PQ.q.toLowerCase().split(/\s+/).filter(Boolean);
     const r = S.products.filter(p => (!PQ.c || p.category === PQ.c) && w.every(x => (p.name + " " + (p.brand || "") + " " + (p.model || "")).toLowerCase().includes(x)));
-    $("pcnt").textContent = `${r.length} of ${S.products.length} products`;
-    $("pl").innerHTML = r.slice(0, 150).map(p => `<tr><td><img class="thumb" src="${safe(V.imgUrl(p.image) || "")}" alt="" loading="lazy"></td><td><b>${safe(p.name)}</b></td><td>${safe(p.category)}</td><td>${safe(p.brand || "")}</td><td>${safe(p.hsn || "")}</td><td>${safe(p.gst_rate)}%</td><td>${p.active ? pill("issued").replace("issued", "live") : pill("off").replace("off", "hidden")}</td><td>${own ? `<button class="btn ghost" data-e="${p.id}">Edit</button>` : ""}</td></tr>`).join("") || "<tr><td colspan='8'>No products.</td></tr>";
+    $("pcnt").textContent = `Showing ${Math.min(shown, r.length)} of ${r.length} products (${S.products.length} total)`;
+    $("pl").innerHTML = r.slice(0, shown).map(p => `<tr><td><img class="thumb" src="${safe(V.imgUrl(p.image) || "")}" alt="" loading="lazy"></td><td><b>${safe(p.name)}</b></td><td>${safe(p.category)}</td><td>${safe(p.brand || "")}</td><td>${safe(p.hsn || "")}</td><td>${safe(p.gst_rate)}%</td><td>${p.active ? pill("issued").replace("issued", "live") : pill("off").replace("off", "hidden")}</td><td>${own ? `<button class="btn ghost" data-e="${p.id}">Edit</button>` : ""}</td></tr>`).join("") || "<tr><td colspan='8'>No products.</td></tr>";
     $("pl").querySelectorAll("[data-e]").forEach(b => b.onclick = () => editProduct(S.products.find(p => p.id === +b.dataset.e)));
+    $("pmore").hidden = r.length <= shown;
   };
-  $("ps").oninput = apply; $("pc").onchange = apply; apply();
+  $("ps").oninput = () => apply(true); $("pc").onchange = () => apply(true);
+  $("pmore").onclick = () => { shown += 150; apply(false) };
+  apply(true);
   $("pbk").onclick = () => {
     const prods = S.products.map(p => ({ id: p.id, n: p.name, c: p.category, i: p.image || "", brand: p.brand || "", model: p.model || "", d: p.description || "", specs: p.specs || [], images: p.images || [], ds: p.datasheet || "", hsn: p.hsn || "", gst: +p.gst_rate, active: p.active }));
     const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([JSON.stringify({ exported: new Date().toISOString(), categories: [...new Set(prods.map(p => p.c))], products: prods }, null, 1)], { type: "application/json" })); a.download = "products.json"; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 3000);
@@ -400,7 +406,7 @@ function editProduct(p) {
 const nice = f => f.replace(/\.[^.]+$/, "").replace(/^\d+[_\-\s]+/, "").replace(/[_\-]+/g, " ").replace(/\s+/g, " ").trim().replace(/\b\w/g, c => c.toUpperCase());
 const stem = f => String(f || "").toLowerCase().replace(/\.[^.]+$/, "").trim();
 function csvRows(text) {
-  const d = (text.split(/\r?\n/)[0] || "").includes("\t") ? "\t" : ","; const rows = []; let row = [], c = "", q = false;
+  const d = (text.split(/\r?\n/).find(Boolean) || "").includes("\t") ? "\t" : ","; const rows = []; let row = [], c = "", q = false;
   for (let i = 0; i < text.length; i++) { const ch = text[i];
     if (q) { if (ch === '"') { if (text[i + 1] === '"') { c += '"'; i++ } else q = false } else c += ch }
     else if (ch === '"') q = true; else if (ch === d) { row.push(c); c = "" }
@@ -414,6 +420,7 @@ async function sheetRows(f) {
 }
 function bulkAdd() {
   const cats = [...new Set(S.products.map(x => x.category))].sort(); let rows = [];
+  const revokeAll = () => rows.forEach(r => { if (r.prev) URL.revokeObjectURL(r.prev) });
   const b = dlg(`<h2 style="margin-top:0">Bulk add products</h2>
   <div id="bs1"><p class="hint"><b>Option A — photos only:</b> select many photos; each becomes a product named after its file name (you can edit names next).<br><b>Option B — spreadsheet + photos:</b> also choose an Excel/CSV with columns <i>Name, Category, Brand, Model, Description, HSN, GST, Image</i> (Image = the photo's file name). <a href="#" id="btp">Download sample CSV</a></p>
   <label class="f">1. Product photos (select many)<input type="file" id="bimg" accept="image/*" multiple></label>
@@ -428,11 +435,13 @@ function bulkAdd() {
     const ex = names(); $("bsum").textContent = `${rows.length} products ready · ${rows.filter(r => !r.name || !r.category).length} need a name or category · ${rows.filter(r => ex.has(r.name.trim().toLowerCase())).length} already exist`;
     $("brw").innerHTML = rows.map((r, i) => `<tr data-i="${i}"><td>${r.file ? `<img class="thumb" src="${safe(r.prev)}" alt="">` : "—"}</td><td><input data-k="name" value="${safe(r.name)}" maxlength="200" style="min-width:190px"></td><td><input data-k="category" list="bcl" value="${safe(r.category)}" maxlength="120" style="min-width:150px"></td><td><input data-k="brand" value="${safe(r.brand)}" maxlength="80" style="min-width:90px"></td><td><input data-k="hsn" value="${safe(r.hsn)}" maxlength="8" style="width:72px"></td><td><input data-k="gst" type="number" value="${safe(r.gst)}" style="width:62px"></td><td>${ex.has(r.name.trim().toLowerCase()) ? '<span class="pill pending">exists</span> ' : ""}<button class="x" data-x="${i}" aria-label="Remove">×</button></td></tr>`).join("");
     $("brw").querySelectorAll("[data-k]").forEach(e => e.onchange = () => { rows[+e.closest("tr").dataset.i][e.dataset.k] = e.value });
-    $("brw").querySelectorAll("[data-x]").forEach(e => e.onclick = () => { rows.splice(+e.dataset.x, 1); draw() });
+    $("brw").querySelectorAll("[data-x]").forEach(e => e.onclick = () => { const [rem] = rows.splice(+e.dataset.x, 1); if (rem && rem.prev) URL.revokeObjectURL(rem.prev); draw() });
   };
+  $("dlg").addEventListener("close", revokeAll, { once: true });
   $("bnext").onclick = async () => {
     const imgs = [...$("bimg").files].filter(f => f.type.startsWith("image/")), sh = $("bsh").files[0]; msg("bm1", "Reading…");
     try {
+      revokeAll();
       if (sh) {
         const data = await sheetRows(sh), H = { name: /name|product|item/i, category: /categor/i, brand: /brand|make/i, model: /model/i, description: /desc/i, hsn: /hsn/i, gst: /gst|tax/i, image: /image|photo|picture|file/i }, hdr = data[0] || [], map = {};
         Object.keys(H).forEach(k => { const i = hdr.findIndex((c, j) => H[k].test(c) && !Object.values(map).includes(j)); if (i >= 0) map[k] = i }); if (map.name == null) throw new Error("The spreadsheet needs a “Name” column in the first row.");
@@ -473,52 +482,4 @@ function viewReports(v) {
     const reqs = S.reqs.filter(r => new Date(r.created_at) >= from), rid = new Set(reqs.map(r => r.id)), qs = S.quotes.filter(q => !["draft", "superseded"].includes(q.status) && new Date(q.created_at) >= from);
     const mk = x => iso(x.created_at).slice(0, 7), months = [...new Set([...reqs.map(mk), ...qs.map(mk)])].sort().reverse();
     const sum = l => l.reduce((a, q) => a + Number(q.grand_total), 0), won = qs.filter(q => q.status === "accepted");
-    const prod = {}; reqs.forEach(r => r.items.forEach(i => { const k = i.name; prod[k] = prod[k] || { n: 0, q: 0 }; prod[k].n++; prod[k].q += +i.quantity || 0 }));
-    const topP = Object.entries(prod).sort((a, b) => b[1].n - a[1].n || b[1].q - a[1].q).slice(0, 15);
-    const cust = {}; qs.forEach(q => { const r = reqById(q.request_id); if (!r) return; const k = r.phone_key; cust[k] = cust[k] || { name: r.customer_name, q: 0, w: 0 }; cust[k].q += Number(q.grand_total); if (q.status === "accepted") cust[k].w += Number(q.grand_total) });
-    const topC = Object.values(cust).sort((a, b) => b.q - a.q).slice(0, 10);
-    const per = {}; reqs.forEach(r => { const k = r.assigned_to || "—"; per[k] = per[k] || { n: 0, q: 0, w: 0 }; per[k].n++ }); qs.forEach(q => { const r = reqById(q.request_id); if (!r || !rid.has(r.id)) return; const k = r.assigned_to || "—"; per[k] = per[k] || { n: 0, q: 0, w: 0 }; per[k].q += Number(q.grand_total); if (q.status === "accepted") per[k].w += Number(q.grand_total) });
-    const T = (h, rows) => `<div class="scroll"><table class="l"><thead><tr>${h.map(x => `<th>${x}</th>`).join("")}</tr></thead><tbody>${rows.map(r => `<tr>${r.map((c, i) => `<td ${i ? 'class="r"' : ""}>${c}</td>`).join("")}</tr>`).join("") || `<tr><td colspan="${h.length}">No data.</td></tr>`}</tbody></table></div>`;
-    $("rbody").innerHTML = `<div class="kpis"><div class="kpi"><small>ENQUIRIES</small><b>${reqs.length}</b></div><div class="kpi"><small>QUOTES SENT</small><b>${qs.length}</b><span>${money(sum(qs))}</span></div><div class="kpi"><small>ACCEPTED</small><b>${won.length}</b><span>${money(sum(won))}</span></div><div class="kpi"><small>ENQUIRY → QUOTE</small><b>${reqs.length ? Math.round(reqs.filter(r => r.status !== "pending").length / reqs.length * 100) : 0}%</b></div><div class="kpi"><small>QUOTE → WON</small><b>${qs.length ? Math.round(won.length / qs.length * 100) : 0}%</b></div></div>
-    <div class="box"><div class="row" style="justify-content:space-between"><h3 style="margin:0">By month</h3><button class="btn ghost" id="rm">CSV</button></div>${T(["Month", "Enquiries", "Quotes", "Quoted value", "Accepted", "Accepted value"], months.map(m => { const a = reqs.filter(r => mk(r) === m).length, q = qs.filter(x => mk(x) === m), w = q.filter(x => x.status === "accepted"); return [m, a, q.length, money(sum(q)), w.length, money(sum(w))] }))}</div>
-    <div class="cols"><div class="box"><h3 style="margin-top:0">Most requested products</h3>${T(["Product", "Enquiries", "Total qty"], topP.map(([k, v]) => [safe(k), v.n, num(v.q)]))}</div>
-    <div class="box"><h3 style="margin-top:0">Top customers (quoted value)</h3>${T(["Customer", "Quoted", "Won"], topC.map(c => [safe(c.name), money(c.q), money(c.w)]))}</div></div>
-    <div class="box"><h3 style="margin-top:0">By salesperson</h3>${T(["Staff", "Enquiries", "Quoted", "Won"], Object.entries(per).map(([k, x]) => [k === "—" ? "Unassigned" : safe(staffName(k)), x.n, money(x.q), money(x.w)]))}</div>`;
-    $("rm").onclick = () => csvDownload("monthly-report.csv", [["Month", "Enquiries", "Quotes", "Quoted value", "Accepted", "Accepted value"], ...months.map(m => { const a = reqs.filter(r => mk(r) === m).length, q = qs.filter(x => mk(x) === m), w = q.filter(x => x.status === "accepted"); return [m, a, q.length, sum(q), w.length, sum(w)] })]);
-  };
-  $("rpp").onchange = draw; draw();
-}
-
-/* ================= settings (owner) ================= */
-function viewSettings(v) {
-  const c = S.company, f = (id, l, val, ex = "") => `<label class="f ${ex}">${l}<input id="${id}" value="${safe(val || "")}" maxlength="200"></label>`;
-  v.innerHTML = `<div class="box"><h2 style="margin-top:0">Company &amp; quotation settings</h2><p class="hint">These appear on every quotation PDF and the customer tracking page.</p><div class="grid2">
-  ${f("sn", "Company name", c.name)}${f("st", "Tagline", c.tagline)}${f("sa", "Address", c.address, "full")}${f("sp", "Phone", c.phone)}${f("se", "Email", c.email)}${f("sg", "GSTIN", c.gstin)}${f("ss", "State code (e.g. 24 = Gujarat)", c.state_code)}${f("sv", "Default validity (days)", c.validity_days)}${f("ssig", "Signatory text", c.signatory)}
-  <div class="f full"><span>Logo</span><div class="row">${c.logo ? `<img id="lp" src="${safe(c.logo)}" alt="" style="max-height:50px">` : ""}<input type="file" id="lf" accept="image/*"><button class="btn ghost" id="lr" type="button">Remove logo</button></div></div>
-  <label class="f full">Bank details (shown on quotations)<textarea id="sb" rows="3" maxlength="500" placeholder="Bank name, A/c no., IFSC, branch">${safe(c.bank || "")}</textarea></label>
-  <label class="f full">Default terms &amp; conditions<textarea id="sterm" rows="3" maxlength="2000">${safe(c.terms || "")}</textarea></label>
-  ${f("spt", "Default payment terms", c.payment_terms)}${f("sdt", "Default delivery terms", c.delivery_terms)}</div>
-  <p><button class="btn" id="ssv">Save settings</button> <span class="msg" id="sm"></span></p></div>`;
-  let logo = c.logo || "";
-  $("lf").onchange = async e => { const f0 = e.target.files[0]; if (!f0) return; msg("sm", "Uploading logo…"); try { logo = await uploadPublic(f0, "branding", 500, "image/png"); msg("sm", "Logo uploaded — click Save settings."); const im = $("lp"); if (im) im.src = logo } catch (er) { msg("sm", "Upload failed: " + er.message, 1) } };
-  $("lr").onclick = () => { logo = ""; const im = $("lp"); if (im) im.remove(); msg("sm", "Logo removed — click Save settings.") };
-  $("ssv").onclick = async () => {
-    const val = { name: $("sn").value.trim(), tagline: $("st").value.trim(), address: $("sa").value.trim(), phone: $("sp").value.trim(), email: $("se").value.trim(), gstin: $("sg").value.trim().toUpperCase(), state_code: $("ss").value.trim(), validity_days: +$("sv").value || 15, signatory: $("ssig").value.trim(), logo, bank: $("sb").value.trim(), terms: $("sterm").value.trim(), payment_terms: $("spt").value.trim(), delivery_terms: $("sdt").value.trim() };
-    const { error } = await db.from("settings").upsert({ key: "company", value: val, updated_at: new Date().toISOString() }); if (error) return msg("sm", error.message, 1); S.company = { ...V.DEFAULT_COMPANY, ...val }; msg("sm", "Saved ✓");
-  };
-}
-
-/* ================= staff (owner) ================= */
-function viewStaff(v) {
-  v.innerHTML = `<div class="box"><h2 style="margin-top:0">Staff accounts</h2><p class="hint"><b>Owner</b>: everything, including products, settings and staff. <b>Sales</b>: enquiries, quotations and customers; can view products. To add a person: first create their login in Supabase → Authentication → Users, then add their email here.</p>
-  <div id="stl"></div></div><div class="box"><h3 style="margin-top:0">Add staff member</h3><div class="row"><input id="ae" type="email" placeholder="Email (must exist in Authentication)" style="flex:1;min-width:200px"><input id="an" placeholder="Name" style="width:160px"><select id="ar"><option value="sales">Sales</option><option value="owner">Owner</option></select><button class="btn" id="aa">Add</button></div><div class="msg" id="am"></div></div>`;
-  $("stl").innerHTML = S.staff.map(s => `<div class="req"><div><strong>${safe(s.name || s.email)}</strong>${s.user_id === session.user.id ? " (you)" : ""}<small>${safe(s.email)}</small></div><div class="row"><select data-r="${safe(s.user_id)}" data-e="${safe(s.email)}" data-n="${safe(s.name || "")}" ${s.user_id === session.user.id ? "disabled" : ""}>${optList([["sales", "Sales"], ["owner", "Owner"]], s.role)}</select>${s.user_id !== session.user.id ? `<button class="btn ghost" data-d="${safe(s.user_id)}">Remove</button>` : ""}</div></div>`).join("");
-  $("stl").querySelectorAll("[data-r]").forEach(e => e.onchange = async () => { const { error } = await db.rpc("add_staff", { p_email: e.dataset.e, p_name: e.dataset.n, p_role: e.value }); if (error) toast(error.message); else { toast("Role updated"); await loadAll(); route() } });
-  $("stl").querySelectorAll("[data-d]").forEach(b => b.onclick = async () => { if (!confirm("Remove this staff member's access?")) return; const { error } = await db.rpc("remove_staff", { p_user: b.dataset.d }); if (error) toast(error.message); else { await loadAll(); route() } });
-  $("aa").onclick = async () => { const { error } = await db.rpc("add_staff", { p_email: $("ae").value, p_name: $("an").value, p_role: $("ar").value }); if (error) return msg("am", error.message.replace(/^.*?:\s*/, ""), 1); await loadAll(); route(); toast("Staff member added") };
-}
-
-boot();
-
-
-})();
+    const prod = {}; reqs.forEach(r => r.items.forEach(i => { const k = i.name; prod[k] = prod[k] || { n: 0, q: 0 }; prod[k].n++; prod
