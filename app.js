@@ -115,15 +115,64 @@ $("year").textContent = new Date().getFullYear();
 
 /* ================= homepage sections ================= */
 let showAllCats = false;
+const CAT_FEATURED = {
+  "Hardware & Workshop": 189,
+  "Hand Tools": 32,
+  "Power Tools & Drilling": 2,
+  "Valves, Pipes & Fittings": 238,
+  "Measuring, Survey & Lighting": 25,
+  "Fasteners & Hardware": 49,
+  "Welding & Gas Equipment": 123,
+  "Road Safety & PPE": 93,
+  "Greasing, Lubrication & Fluid Transfer": 161,
+  "Pumps, Motors & Electrical": 138,
+  "Ladders": 276,
+  "Pipe Working & Threading": 55,
+  "Construction Machinery": 94,
+  "Electrical Items": 293,
+  "Industrial Consumables": 330,
+  "Lifting & Material Handling": 112,
+  "Files & Fabrication Tools": 234,
+  "Abrasives & Grinding": 368,
+  "Seals & Rubber Products": 247,
+  "Office & Stationery": 414,
+  "Bearings & Transmission": 366
+};
+function catSvg(catName) {
+  const s = catName.toLowerCase();
+  const path =
+    /power|drill|abrasiv|grind/.test(s) ? "M14 7l-1.7 1.7a6 6 0 0 0-7.9 7.9l-2 2a2 2 0 1 0 2.8 2.8l2-2a6 6 0 0 0 7.9-7.9L17 9l-3-2z" :
+    /valve|pipe|seal/.test(s) ? "M6 12h12M12 6v6M8 6h8M6 9v6M18 9v6" :
+    /weld|fabric/.test(s) ? "M12 3l2.5 5 5.5.8-4 3.9.9 5.5L12 15.6 7.1 18.2l.9-5.5-4-3.9 5.5-.8z" :
+    /safety|ppe|road/.test(s) ? "M12 3l8 4v5c0 5-3.4 8.4-8 9.8C7.4 20.4 4 17 4 12V7l8-4z" :
+    /electric|pump|motor/.test(s) ? "M13 2L4 14h7l-1 8 9-12h-7l1-8z" :
+    /measur|survey/.test(s) ? "M3 8h18v8H3zM7 8v4M11 8v3M15 8v4M19 8v3" :
+    /lift|construct/.test(s) ? "M12 3v9m0 0a3 3 0 1 0 3 3h-3zm-7 7h14" :
+    /ladder/.test(s) ? "M8 3v18M16 3v18M8 7h8M8 12h8M8 17h8" :
+    /lubric|consum/.test(s) ? "M12 3s6 6.8 6 11a6 6 0 1 1-12 0c0-4.2 6-11 6-11z" :
+    /bearing/.test(s) ? "M12 12m-8 0a8 8 0 1 0 16 0a8 8 0 1 0-16 0M12 12m-3 0a3 3 0 1 0 6 0a3 3 0 1 0-6 0" :
+    /office/.test(s) ? "M4 5h16v14H4zM8 9h8M8 13h5" :
+    "M14.7 6.3a4 4 0 0 0-5.4 5.4l-5.6 5.6a1.5 1.5 0 0 0 2.1 2.1l5.6-5.6a4 4 0 0 0 5.4-5.4l-2.3 2.3-1.8-.4-.4-1.8z";
+  return `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${path}"/></svg>`;
+}
 function renderCats() {
   const box = $("catCards"); box.innerHTML = "";
   const sorted = [...cats].sort((a, b) => P.filter(p => p.c === b).length - P.filter(p => p.c === a).length);
   const visible = showAllCats ? sorted : sorted.slice(0, 10);
   visible.forEach(c => {
     const items = P.filter(p => p.c === c), b = el("button", "catcard"); b.type = "button";
-    const im = new Image(); setImg(im, pImg(items[0])); im.alt = ""; im.loading = "lazy"; im.width = 54; im.height = 54;
-    const t = el("span", "", c), n = el("small", "", items.length + " products"); const w = el("div"); w.append(t, n);
-    b.append(im, w); b.onclick = () => { cat = c; brand = ""; shown = PAGE; chips(); brandUi(); render(); $("catalog").scrollIntoView() }; box.appendChild(b);
+    const feat = byId.get(CAT_FEATURED[c]);
+    const pick = (feat && feat.c === c && feat.imgs.length ? feat : items.find(x => x.imgs.length)) || items[0];
+    const media = el("div", "catcard-media"), im = new Image();
+    setImg(im, pImg(pick)); im.alt = c; im.loading = "lazy"; im.width = 240; im.height = 150;
+    const ico = el("span", "cat-ico"); ico.innerHTML = catSvg(c);
+    media.append(im, ico);
+    const body = el("div", "catcard-body"), t = el("span", "", c), ft = el("div", "catcard-foot");
+    ft.append(el("small", "", items.length + " products"), el("span", "cat-go", "Explore →"));
+    body.append(t, ft);
+    b.append(media, body);
+    b.onclick = () => { cat = c; brand = ""; shown = PAGE; chips(); brandUi(); render(); $("catalog").scrollIntoView() };
+    box.appendChild(b);
   });
   const foot = $("catFoot"), tog = $("catToggle");
   if (foot && tog) {
@@ -291,7 +340,9 @@ function card(p) {
   const c = el("article", "card"); c.dataset.pid = p.id;
   const ph = el("a", "photo"), im = new Image(); ph.href = "/p/" + p.id; ph.setAttribute("aria-label", "View " + p.n);
   setImg(im, pImg(p)); im.alt = p.n; im.loading = "lazy"; im.width = 240; im.height = 192;
-  ph.append(im, el("span", "viewcue", "View specs")); ph.onclick = e => { e.preventDefault(); openProduct(p.id) };
+  ph.append(im, el("span", "viewcue", "View specs"));
+  if (p.imgs.length > 1) ph.appendChild(el("span", "img-cnt", `${p.imgs.length} photos`));
+  ph.onclick = e => { e.preventDefault(); openProduct(p.id) };
   const b = el("div", "cb"), a = el("div", "act"), st = qtyStepper(1, "Quantity for " + p.n);
   const ad = el("button", "add", "Add to list"); ad.type = "button";
   ad.onclick = () => { add(p.id, clampQty(st.input.value)); ad.textContent = "Added ✓"; ad.classList.add("done"); setTimeout(() => { ad.textContent = "Add to list"; ad.classList.remove("done") }, 1200) };

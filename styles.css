@@ -177,13 +177,13 @@ section.alt{background:var(--bg)}
 .card:hover{transform:translateY(-3px);box-shadow:var(--shadow-md);border-color:#cbd5e1}
 .photo{
   position:relative;aspect-ratio:5/4;
-  background:#f8fafc;
+  background:#ffffff;
   overflow:hidden;
   display:block;padding:0;
   border-bottom:1px solid var(--line);text-decoration:none;
 }
-.photo img{width:100%;height:100%;object-fit:cover;object-position:center;display:block;transition:transform .22s ease;mix-blend-mode:multiply}
-.photo img.is-ph{object-fit:contain;padding:18px;background:#f1f5f9;mix-blend-mode:normal}
+.photo img{width:100%;height:100%;object-fit:cover;object-position:center;display:block;transition:transform .25s ease,filter .2s ease;filter:brightness(1.03) contrast(1.06) saturate(1.07)}
+.photo img.is-ph{object-fit:contain;padding:18px;background:#f1f5f9;filter:none}
 .card:hover .photo img{transform:scale(1.06)}
 .card:hover .photo img.is-ph{transform:none}
 .cb{padding:14px;display:flex;flex-direction:column;gap:8px;flex:1}
@@ -201,17 +201,24 @@ section.alt{background:var(--bg)}
 .empty{grid-column:1/-1;padding:36px;background:var(--card);text-align:center;color:var(--muted);border:1px solid var(--line);border-radius:var(--r)}
 
 /* category cards & horizontal strips */
-.catcards{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;margin-top:18px}
+.catcards{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:14px;margin-top:18px}
 .catcard{
-  display:flex;align-items:center;gap:10px;text-align:left;min-height:80px;
-  background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:10px 12px;
+  display:flex;flex-direction:column;text-align:left;overflow:hidden;
+  background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:0;
   color:var(--ink);box-shadow:var(--shadow-sm);
   transition:transform .16s,border-color .16s,box-shadow .16s;
 }
-.catcard:hover{transform:translateY(-2px);border-color:var(--red);box-shadow:var(--shadow-md)}
-.catcard img{width:54px;height:54px;object-fit:cover;object-position:center;flex:none;background:#f8fafc;border-radius:8px;border:1px solid var(--line);padding:0;display:block}
-.catcard span{display:block;font-weight:700;font-size:13px;line-height:1.25}
-.catcard small{color:var(--muted);font-size:12px}
+.catcard:hover{transform:translateY(-3px);border-color:var(--red);box-shadow:var(--shadow-md)}
+.catcard-media{position:relative;width:100%;aspect-ratio:16/10;background:#fff;border-bottom:1px solid var(--line);overflow:hidden}
+.catcard-media img{width:100%;height:100%;object-fit:cover;object-position:center;display:block;transition:transform .25s ease;filter:brightness(1.03) contrast(1.06) saturate(1.07)}
+.catcard-media img.is-ph{object-fit:contain;padding:12px;background:#f1f5f9;filter:none}
+.catcard:hover .catcard-media img{transform:scale(1.06)}
+.catcard-body{padding:11px 12px;display:flex;flex-direction:column;gap:6px;flex:1;width:100%}
+.catcard-body span{display:block;font-weight:700;font-size:13.5px;line-height:1.25;color:var(--navy)}
+.catcard-foot{margin-top:auto;display:flex;align-items:center;justify-content:space-between;gap:6px}
+.catcard-foot small{color:var(--muted);font-size:12px;font-weight:600}
+.cat-go{font-size:12px;font-weight:800;color:var(--red);opacity:0;transform:translateX(-4px);transition:opacity .15s,transform .15s}
+.catcard:hover .cat-go{opacity:1;transform:none}
 .brandrow{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
 .strip{display:flex;gap:12px;overflow-x:auto;padding:12px 0 6px;scrollbar-width:thin}
 .scard{
@@ -386,10 +393,10 @@ body.admin-open{overflow:hidden}
   .top .wrap{justify-content:center;text-align:center}
   .trust div{padding:15px 8px}
   .trust small{font-size:10px}
-  .catcards{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
-  .catcard{padding:8px;min-height:70px}
-  .catcard img{width:44px;height:44px}
-  .catcard span{font-size:12px}
+  .catcards{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  .catcard-body{padding:9px 10px}
+  .catcard-body span{font-size:12.5px}
+  .cat-go{display:none}
   .grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
   .cb{padding:10px}
   .why{grid-template-columns:1fr}
