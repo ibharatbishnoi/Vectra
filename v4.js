@@ -26,8 +26,9 @@ if (C.quoteTurnaround) { show("factQtW", true); $("factQt").textContent = "Quota
 
 /* ---------- industries: jump to the matching category in the catalogue ---------- */
 document.querySelectorAll(".ind").forEach(b => b.onclick = () => {
-  const want = b.dataset.cat, chip = [...document.querySelectorAll("#filters [data-cat]")].find(c => c.dataset.cat === want);
-  if (chip) chip.click(); $("catalog").scrollIntoView();
+  const want = b.dataset.cat, sel = $("catSel");
+  if (sel && want) { sel.value = want; sel.dispatchEvent(new Event("change")); }
+  $("catalog").scrollIntoView();
 });
 
 /* ---------- hero quick-search pills, PO/List modal tabs & procurement dock ---------- */

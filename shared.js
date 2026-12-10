@@ -112,3 +112,30 @@ ${co.bank ? `<div style="flex:1"><b>Bank details</b><div style="white-space:pre-
 
   return { db, configured, safe, inr, fdate, phoneKey, refOf, DEFAULT_COMPANY, words, inWords, calcLine, calcCharge, calcQuote, signed, gstTreatment, imgUrl, printHtml, printableQuote };
 })();
+
+/* Shared shell helpers for inner pages (menu toggle, enquiry count badge, floating WhatsApp, footer year). */
+(() => {
+  const y = document.getElementById("year") || document.getElementById("y");
+  if (y && !y.textContent) y.textContent = new Date().getFullYear();
+  if (document.getElementById("grid")) return;
+  const burger = document.getElementById("burger"), nav = document.getElementById("nav");
+  if (burger && nav) {
+    burger.onclick = () => { const on = nav.classList.toggle("on"); burger.setAttribute("aria-expanded", String(on)); };
+    nav.addEventListener("click", e => { if (e.target.tagName === "A" || e.target.tagName === "BUTTON") { nav.classList.remove("on"); burger.setAttribute("aria-expanded", "false"); } });
+  }
+  try {
+    const cart = JSON.parse(localStorage.getItem("vectra_cart_v2") || "[]");
+    const n = Array.isArray(cart) ? cart.length : 0;
+    ["badge", "mobileBadge"].forEach(id => { const el = document.getElementById(id); if (el) el.textContent = n; });
+  } catch { }
+  const fwa = document.getElementById("floatWa"), foot = document.querySelector("footer.foot");
+  if (fwa) {
+    let footVisible = false;
+    const sync = () => fwa.classList.toggle("on", window.scrollY > 220 && !footVisible);
+    if (foot && "IntersectionObserver" in window) {
+      new IntersectionObserver(es => { footVisible = es[0].isIntersecting; sync(); }, { threshold: 0.05 }).observe(foot);
+    }
+    window.addEventListener("scroll", sync, { passive: true });
+    sync();
+  }
+})();

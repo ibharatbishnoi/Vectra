@@ -3,30 +3,53 @@
 <title>Track your enquiry | Vectra Enterprises</title><meta name="robots" content="noindex">
 <meta name="theme-color" content="#0f2137"><link rel="manifest" href="/manifest.webmanifest"><link rel="icon" href="/icons/icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="/styles.css"><link rel="stylesheet" href="/v4.css">
-<style>
-body{background:var(--bg);min-height:100vh;display:flex;flex-direction:column}
-main{flex:1;padding:32px 0 48px}
-.box{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:22px;margin:18px 0;box-shadow:var(--shadow-sm)}
-.box input,.box textarea{padding:11px 12px;border:1px solid #cbd5e1;border-radius:var(--r-sm);font:inherit;background:var(--card);color:var(--ink);width:100%}
-.steps{display:flex;gap:0;margin:18px 0;flex-wrap:wrap}.steps div{flex:1;min-width:110px;text-align:center;padding:10px 6px;font-size:13px;font-weight:700;color:var(--muted);border-bottom:4px solid var(--line)}
-.steps div.on{color:var(--ink);border-color:var(--ok)}.steps div.cur{border-color:var(--red);color:var(--red)}
-.pill{font-size:11px;font-weight:800;padding:3px 10px;border-radius:20px;background:#eef1f5;color:#344253}.pill.issued{background:#dcf3e6;color:#0d5a33}.pill.accepted{background:#d9e8ff;color:#1b4b9b}.pill.rejected{background:#fde4e8;color:#8f1b2c}.pill.revision_requested{background:#fff1d6;color:#8a5a00}
-.qcard{border:1px solid var(--line);border-radius:var(--r);padding:16px;margin:12px 0;background:var(--bg)}.qhead{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center}
-.recent button{margin:4px 6px 0 0}ul.items{padding-left:18px;margin:8px 0}.big{font-size:22px;font-weight:800;color:var(--navy)}
-</style></head><body>
+<link rel="stylesheet" href="/styles.css"></head>
+<body>
 <div class="top"><div class="wrap"><span>INDUSTRIAL • ENERGY • MRO</span><a href="tel:+917597577129">Makarpura, Vadodara · +91 75975 77129</a></div></div>
-<header class="site"><div class="wrap nav"><a class="brand" href="/" aria-label="Vectra Enterprises home"><picture><source srcset="/assets/vectra-logo-sm.webp?v=4" type="image/webp"><img class="brandlogo" src="/assets/vectra-logo.png?v=4" alt="Vectra Enterprises" width="145" height="96" onerror="this.parentNode.hidden=true;this.parentNode.nextElementSibling.hidden=false"></picture><span class="brandtxt" hidden>VECTRA <span>ENTERPRISES</span></span></a><nav class="navlinks-inline"><a href="/#catalog">Catalogue</a><a class="btn ghost sm" href="/">Back to home</a></nav></div></header>
-<main><div class="wrap" style="max-width:860px">
-<div class="kicker">ENQUIRY STATUS</div>
-<h1 class="heading" style="margin-bottom:4px">Track your enquiry</h1><p class="intro">Enter the reference number you received when you submitted your request, and the mobile number you used.</p>
-<form class="box" id="tf" onsubmit="return false"><div class="row"><label class="field" style="flex:1;min-width:180px">Reference number<input id="ref" maxlength="12" placeholder="e.g. 1A2B3C4D" autocomplete="off" style="text-transform:uppercase"></label>
+<header class="site"><div class="wrap nav">
+<a class="brand" href="/" aria-label="Vectra Enterprises home"><picture><source srcset="/assets/vectra-logo-sm.webp?v=4" type="image/webp"><img class="brandlogo" src="/assets/vectra-logo.png?v=4" alt="Vectra Enterprises" width="145" height="96" onerror="this.parentNode.hidden=true;this.parentNode.nextElementSibling.hidden=false"></picture><span class="brandtxt" hidden>VECTRA <span>ENTERPRISES</span></span></a>
+<button class="burger" id="burger" aria-expanded="false" aria-controls="nav">Menu</button>
+<nav class="navlinks" id="nav" aria-label="Main"><a href="/#catalog">Products</a><a href="/#brandsec">Brands</a><a href="/#about">About</a><a href="/#industries">Industries</a><a href="/track" aria-current="page">Track enquiry</a><a href="/#contact">Contact</a>
+<a class="btn cartbtn" href="/?open=cart">Enquiry list <span class="badge" id="badge">0</span></a></nav>
+</div></header>
+
+<main>
+<section class="page-band"><div class="wrap"><div class="sec-head">
+<span class="kicker">ENQUIRY STATUS</span>
+<h1>Track your enquiry</h1>
+<p class="intro">Enter the reference number you received when you submitted your request, and the mobile number you used.</p>
+</div></div></section>
+
+<section class="white"><div class="wrap track-wrap">
+<form class="box" id="tf" onsubmit="return false">
+<div class="row"><label class="field" style="flex:1;min-width:180px">Reference number<input id="ref" maxlength="12" placeholder="e.g. 1A2B3C4D" autocomplete="off" style="text-transform:uppercase"></label>
 <label class="field" style="flex:1;min-width:180px">Mobile number<input id="ph" type="tel" inputmode="tel" maxlength="20" placeholder="10-digit mobile"></label></div>
-<p style="margin-top:16px"><button class="btn" id="go" type="submit">Check status</button></p><div class="msg" id="m" aria-live="polite"></div><div class="recent" id="recent"></div></form>
-<div id="out"></div></div></main>
-<footer class="foot"><div class="wrap footgrid"><div><strong>Vectra Enterprises</strong><br>Industrial • Energy • MRO | Vadodara, Gujarat</div><nav aria-label="Footer"><a href="/">Catalogue</a><a href="/privacy">Privacy policy</a><a href="/terms">Terms</a></nav><div>© <span id="y"></span> Vectra Enterprises</div></div></footer>
+<p style="margin-top:16px;margin-bottom:0"><button class="btn" id="go" type="submit">Check status</button></p>
+<div class="msg" id="m" aria-live="polite"></div>
+<div class="recent" id="recent"></div>
+</form>
+<div id="out"></div>
+</div></section>
+
+<section class="contact-strip"><div class="wrap contact-strip-inner">
+<div class="sec-head"><span class="kicker" style="color:#ff9dad">NEED ASSISTANCE?</span><h2>Need an update or revision on your quotation?</h2><p>Reach our Makarpura, Vadodara team directly by WhatsApp or phone for immediate support.</p></div>
+<div class="contact-strip-actions"><a class="btn wa" href="https://wa.me/917597577129?text=Hello%20Vectra%20Enterprises%2C%20I%20have%20an%20enquiry%20question." target="_blank" rel="noopener">WhatsApp enquiry</a><a class="btn outline" href="tel:+917597577129">Call now</a><a class="btn" href="/#catalog">Browse products</a></div>
+</div></section>
+</main>
+
+<footer class="foot"><div class="wrap">
+<div class="foot4">
+<div><strong>Vectra Enterprises</strong><p style="margin:6px 0;color:#94a3b8">Industrial tools, valves, welding equipment, PPE &amp; MRO supplies from Makarpura, Vadodara.</p></div>
+<div><h4>Product Range</h4><ul><li><a href="/#catalog">All Products</a></li><li><a href="/?c=Power+Tools+%26+Drilling#catalog">Power Tools</a></li><li><a href="/?c=Valves%2C+Pipes+%26+Fittings#catalog">Valves &amp; Fittings</a></li><li><a href="/?c=Road+Safety+%26+PPE#catalog">Safety &amp; PPE</a></li></ul></div>
+<div><h4>Quick Links</h4><ul><li><a href="/#brandsec">Brands</a></li><li><a href="/#about">About Us</a></li><li><a href="/track">Track Enquiry</a></li><li><a href="/#faq">FAQ</a></li></ul></div>
+<div><h4>Legal &amp; Portal</h4><ul><li><a href="/privacy">Privacy Policy</a></li><li><a href="/terms">Terms of Use</a></li><li><a href="/admin">Staff Login</a></li><li><a href="/">Back to home ↑</a></li></ul></div>
+</div>
+<div class="foot-bot"><span>© <span id="year"></span> Vectra Enterprises. All rights reserved.</span><span>Makarpura, Vadodara · +91 75975 77129</span></div>
+</div></footer>
+
+<a class="floatwa" id="floatWa" href="https://wa.me/917597577129?text=Hello%20Vectra%20Enterprises" target="_blank" rel="noopener" aria-label="Chat with Vectra Enterprises on WhatsApp">WhatsApp</a>
+<div class="mbar" role="navigation" aria-label="Quick actions"><a href="tel:+917597577129">Call</a><a href="https://wa.me/917597577129?text=Hello%20Vectra%20Enterprises" target="_blank" rel="noopener">WhatsApp</a><a class="mobilequote" href="/?open=cart">Enquiry list <span class="badge" id="mobileBadge">0</span></a></div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
-<script>document.getElementById("y").textContent=new Date().getFullYear()</script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="/config.js"></script><script src="/shared.js"></script><script src="/track.js"></script>
 </body></html>

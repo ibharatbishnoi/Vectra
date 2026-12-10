@@ -36,8 +36,8 @@ function draw() {
   const qhtml = qs.map(q => { const t = V.calcQuote(q.items, q.charges), open = ["issued", "revision_requested"].includes(q.status);
     return `<div class="qcard" data-q="${safe(q.id)}"><div class="qhead"><div><b>${safe(q.quote_number)}</b> <span class="pill ${safe(q.status)}">${safe(LABEL[q.status] || q.status)}</span>${exp(q) ? ' <span class="pill rejected">Validity expired</span>' : ""}<br><small>Date ${safe(V.fdate(q.quote_date))} · Valid until ${safe(V.fdate(q.valid_until))}</small></div><div class="big">₹ ${V.inr(t.g)}</div></div>
     <p class="meta">${(q.items || []).length} item(s) · includes GST</p>${q.customer_feedback ? `<p class="meta"><i>Your note: ${safe(q.customer_feedback)}</i></p>` : ""}
-    <div class="row"><button class="btn" data-pdf="${safe(q.id)}">View / Download PDF</button>${open && !exp(q) ? `<button class="btn wa" data-act="accept">Accept</button><button class="btn ghost" data-act="revise">Request revision</button><button class="btn ghost" data-act="reject">Decline</button>` : ""}</div>
-    <div class="respond" hidden><label class="field">Message (optional)<textarea rows="2" maxlength="500" placeholder="Add a note for our team"></textarea></label><div class="row"><button class="btn" data-send>Confirm</button><button class="btn ghost" data-cancel>Cancel</button></div></div></div>` }).join("");
+    <div class="row"><button class="btn" data-pdf="${safe(q.id)}">View / Download PDF</button>${open && !exp(q) ? `<button class="btn wa" data-act="accept">Accept</button><button class="btn outline" data-act="revise">Request revision</button><button class="btn outline" data-act="reject">Decline</button>` : ""}</div>
+    <div class="respond" hidden><label class="field">Message (optional)<textarea rows="2" maxlength="500" placeholder="Add a note for our team"></textarea></label><div class="row"><button class="btn" data-send>Confirm</button><button class="btn outline" data-cancel>Cancel</button></div></div></div>` }).join("");
   $("out").innerHTML = `<div class="box"><div class="qhead"><div><h2 style="margin:0">Reference ${safe(d.ref)}</h2><small class="meta">Submitted ${safe(V.fdate(d.created_at))} · ${safe(d.customer.name)}</small></div></div><div class="steps">${steps}</div>
   <details><summary><b>${(d.items || []).length} item(s) requested</b></summary><ul class="items">${items}</ul></details></div>
   <div class="box"><h2 style="margin-top:0">Quotations</h2>${qhtml || "<p class='meta'>Our team is preparing your quotation. We will contact you on " + safe(d.customer.phone) + ". Check back here any time.</p>"}</div>
@@ -55,7 +55,7 @@ function draw() {
 }
 $("tf").onsubmit = e => { e.preventDefault(); lookup($("ref").value.trim(), $("ph").value.trim()) };
 const rec = load(), u = new URLSearchParams(location.search);
-if (rec.length) { $("recent").innerHTML = "<small class='meta'>Your recent enquiries:</small><br>" + rec.map((x, i) => `<button type="button" class="btn ghost" data-i="${i}">${safe(x.ref)} · ${safe(x.name || "")}</button>`).join(""); $("recent").querySelectorAll("[data-i]").forEach(b => b.onclick = () => { const x = rec[b.dataset.i]; $("ref").value = x.ref; $("ph").value = ""; $("ph").focus(); msg("Enter the mobile number used for this enquiry to continue.") }) }
+if (rec.length) { $("recent").innerHTML = "<small class='meta'>Your recent enquiries:</small><br>" + rec.map((x, i) => `<button type="button" class="btn outline sm" data-i="${i}">${safe(x.ref)} · ${safe(x.name || "")}</button>`).join(""); $("recent").querySelectorAll("[data-i]").forEach(b => b.onclick = () => { const x = rec[b.dataset.i]; $("ref").value = x.ref; $("ph").value = ""; $("ph").focus(); msg("Enter the mobile number used for this enquiry to continue.") }) }
 const r0 = (u.get("ref") || "").toUpperCase(); if (r0) { $("ref").value = r0; $("ph").focus() }
 else if (rec.length === 1) { $("ref").value = rec[0].ref; $("ph").focus() }
 })();
